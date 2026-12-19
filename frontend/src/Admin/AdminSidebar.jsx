@@ -1,80 +1,137 @@
-import * as React from "react";
-import Drawer from "@mui/material/Drawer";
-import Divider from "@mui/material/Divider";
-
-import { useMediaQuery } from "@mui/material";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
+import React, { useState } from "react";
+import { Drawer, IconButton } from "@mui/material";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import CloseIcon from "@mui/icons-material/Close";
 import LogoutIcon from "@mui/icons-material/Logout";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
-import { Dashboard } from "@mui/icons-material";
-import AddIcon from "@mui/icons-material/Add";
-import PersonIcon from "@mui/icons-material/Person";
+import DashboardIcon from "@mui/icons-material/Dashboard";
 import ShopTwoIcon from "@mui/icons-material/ShopTwo";
-import { logout } from "../State/Authentication/Action";
 import EventIcon from "@mui/icons-material/Event";
-import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
-import CategoryIcon from '@mui/icons-material/Category';
-import FastfoodIcon from '@mui/icons-material/Fastfood';
+import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
+import CategoryIcon from "@mui/icons-material/Category";
+import FastfoodIcon from "@mui/icons-material/Fastfood";
+import StorefrontIcon from "@mui/icons-material/Storefront";
 
-const menu = [
-  { title: "Dashboard", icon: <Dashboard />, path: "/" },
-  { title: "Orders", icon: <ShoppingBagIcon />, path: "/orders" },
-  { title: "Menu", icon: <ShopTwoIcon />, path: "/menu" },
-  { title: "Food Category", icon: <CategoryIcon />, path: "/category" },
-  { title: "Ingredients", icon: <FastfoodIcon />, path: "/ingredients" },
-  { title: "Events", icon: <EventIcon />, path: "/event" },
-  { title: "Details", icon: <AdminPanelSettingsIcon />, path: "/details" },
-  { title: "Logout", icon: <LogoutIcon />, path: "/" },
-  
+import { logout } from "../State/Authentication/Action";
+import { ConfirmDialog, NavItem } from "../components/ui";
+
+const MENU = [
+  { title: "Dashboard", icon: <DashboardIcon fontSize="small" />, path: "/", exact: true },
+  { title: "Orders", icon: <ShoppingBagIcon fontSize="small" />, path: "/orders" },
+  { title: "Menu", icon: <ShopTwoIcon fontSize="small" />, path: "/menu" },
+  { title: "Food category", icon: <CategoryIcon fontSize="small" />, path: "/category" },
+  { title: "Ingredients", icon: <FastfoodIcon fontSize="small" />, path: "/ingredients" },
+  { title: "Events", icon: <EventIcon fontSize="small" />, path: "/event" },
+  { title: "Details", icon: <AdminPanelSettingsIcon fontSize="small" />, path: "/details" },
 ];
-export default function AdminSidebar({ handleClose, open }) {
-  const isSmallScreen = useMediaQuery("(max-width:1080px)");
+
+const BASE = "/admin/restaurant";
+
+/**
+ * Restaurant-owner navigation.
+ *
+ * Fixes:
+ *  - Items were clickable `<div>`s mapped inside a bare `<>` fragment with no
+ *    key — unreachable by keyboard and noisy in the console.
+ *  - There was no active-route indication of any kind.
+ *  - Logout was a menu entry with `path: "/"`, so clicking it first navigated
+ *    to the dashboard and then logged out. It is now separated from
+ *    navigation and asks for confirmation.
+ *  - Dropped a dead `else if (item.title === "Restaurants")` branch for a
+ *    menu entry that does not exist.
+ */
+const NavList = ({ onNavigate }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
-  const {restaurant}=useSelector(store=>store);
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
-
-  const handleNavigate = (item) => {
-    navigate(`/admin/restaurant${item.path}`);
-    if (item.title === "Logout") {
-      navigate("/");
-      dispatch(logout());
-    } else if (item.title === "Restaurants") {
-      navigate("/admin");
+  const isActive = (item) => {
+    const full = `${BASE}${item.path}`;
+    if (item.exact) {
+      return location.pathname === BASE || location.pathname === `${BASE}/`;
     }
-    handleClose()
+    return location.pathname.startsWith(full);
+  };
+
+  const go = (item) => {
+    navigate(`${BASE}${item.path}`);
+    onNavigate?.();
+  };
+
+  const handleLogout = () => {
+    dispatch(logout());
+    setConfirmLogout(false);
+    onNavigate?.();
+    navigate("/");
   };
 
   return (
-    <div className=" ">
-      <React.Fragment>
-        <Drawer
-          sx={{ zIndex: 1 }}
-          anchor={"left"}
-          open={open}
-          onClose={handleClose}
-          variant={isSmallScreen ? "temporary" : "permanent"}
-          // variant="persistent"
-        >
-          <div className="w-[70vw] lg:w-[20vw] group h-[100vh] flex flex-col justify-center text-xl space-y-[1.65rem]">
-            
-            {menu.map((item, i) => (
-              <>
-                <div
-                  onClick={() => handleNavigate(item)}
-                  className="px-5 flex items-center space-x-5 cursor-pointer"
-                >
-                  {item.icon}
-                  <span>{item.title}</span>
-                </div>
-               {i!==menu.length-1 && <Divider />}
-              </>
-            ))}
-          </div>
+    <>
+      <nav aria-label="Restaurant dashboard" className="profile-nav__list">
+        {MENU.map((item) => (
+          <NavItem
+            key={item.path}
+            icon={item.icon}
+            label={item.title}
+            active={isActive(item)}
+            onClick={() => go(item)}
+          />
+        ))}
 
-        </Drawer>
-      </React.Fragment>
-    </div>
+        <div className="profile-nav__spacer" />
+
+        <NavItem
+          icon={<StorefrontIcon fontSize="small" />}
+          label="Customer site"
+          onClick={() => {
+            navigate("/");
+            onNavigate?.();
+          }}
+        />
+        <NavItem
+          icon={<LogoutIcon fontSize="small" />}
+          label="Log out"
+          onClick={() => setConfirmLogout(true)}
+          className="profile-nav__item profile-nav__item--danger"
+        />
+      </nav>
+
+      <ConfirmDialog
+        open={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        onConfirm={handleLogout}
+        title="Log out of Foody?"
+        description="You will need to sign in again to manage your restaurant."
+        confirmLabel="Log out"
+      />
+    </>
+  );
+};
+
+/** Desktop: sticky sidebar. */
+export const AdminSidebarStatic = () => (
+  <aside className="profile-nav profile-nav--static">
+    <NavList />
+  </aside>
+);
+
+/** Mobile: controlled drawer. */
+export default function AdminSidebar({ handleClose, open }) {
+  return (
+    <Drawer anchor="left" open={Boolean(open)} onClose={handleClose}>
+      <div className="profile-nav profile-nav--drawer">
+        <div className="flex items-center justify-between px-4 pb-3">
+          <span className="account-page-eyebrow" style={{ margin: 0 }}>
+            Restaurant
+          </span>
+          <IconButton onClick={handleClose} aria-label="Close navigation menu">
+            <CloseIcon />
+          </IconButton>
+        </div>
+        <NavList onNavigate={handleClose} />
+      </div>
+    </Drawer>
   );
 }

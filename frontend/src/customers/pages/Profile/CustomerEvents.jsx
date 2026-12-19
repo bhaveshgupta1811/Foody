@@ -1,46 +1,74 @@
-import React, { useEffect } from 'react'
-import { getAllEvents } from '../../../State/Customers/Restaurant/restaurant.action';
-import { useDispatch, useSelector } from 'react-redux';
-import EventCard from '../../../Admin/Events/EventCard';
+import React, { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 
-const CustomerEvents = () => {
-  const dispatch=useDispatch()
-  const jwt=localStorage.getItem("jwt")
- 
-  const {restaurant,auth}=useSelector(store=>store);
+import { getAllEvents } from "../../../State/Customers/Restaurant/restaurant.action";
+import EventCard from "../../../Admin/Events/EventCard";
+import {
+  EmptyState,
+  ListSkeleton,
+  SectionHeader,
+} from "../../../components/ui";
+import { stagger } from "../../../theme/motion";
 
-  useEffect(()=>{
-    dispatch(getAllEvents({jwt}))
-  },[dispatch, jwt])
+/**
+ * Restaurant events visible to customers.
+ *
+ * Note this reuses `Admin/Events/EventCard` with `isCustomer` to hide the
+ * delete action — a cross-area import that predates this work and is left in
+ * place, since the card is genuinely the same object in both contexts.
+ */
+const CustomerEvents = () => {
+  const dispatch = useDispatch();
+  const events = useSelector((store) => store.restaurant.events);
+  const loading = useSelector((store) => store.restaurant.loading);
+  const authJwt = useSelector((store) => store.auth.jwt);
+  const jwt = authJwt || localStorage.getItem("jwt");
+
+  useEffect(() => {
+    dispatch(getAllEvents({ jwt }));
+  }, [dispatch, jwt]);
+
+  const renderBody = () => {
+    if (loading && !events?.length) {
+      return <ListSkeleton count={2} height={300} />;
+    }
+
+    if (!events?.length) {
+      return (
+        <EmptyState
+          animation="empty-plate"
+          title="No events right now"
+          description="When restaurants run offers or events, they'll be listed here."
+        />
+      );
+    }
+
+    return (
+      <div className="flex flex-wrap gap-5">
+        {events.map((item, index) => (
+          <div
+            className="stagger"
+            style={stagger(index)}
+            key={item.id ?? index}
+          >
+            <EventCard isCustomer item={item} />
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className="account-page mt-5 px-5">
-      <div className="account-page-header">
-        <div className="account-page-header__icon">
-          <EventAvailableIcon />
-        </div>
-        <div>
-          <p className="account-page-eyebrow">Restaurant Offers</p>
-          <h1>Events</h1>
-        </div>
-      </div>
-      {restaurant.events.length ? (
-        <div className="flex flex-wrap gap-5">
-          {restaurant.events.map((item, index)=> (
-            <div className="stagger" style={{ "--delay": `${index * 55}ms` }} key={item.id || index}>
-              <EventCard isCustomer={true} item={item}/>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="account-empty-state">
-          <EventAvailableIcon sx={{ fontSize: "3.5rem" }} />
-          <h2>No events right now</h2>
-          <p>Restaurant events and offers will appear here.</p>
-        </div>
-      )}
-  </div>
-  )
-}
+      <SectionHeader
+        icon={<EventAvailableIcon />}
+        eyebrow="Restaurant offers"
+        title="Events"
+      />
+      {renderBody()}
+    </div>
+  );
+};
 
-export default CustomerEvents
+export default CustomerEvents;

@@ -1,27 +1,49 @@
-import { Card } from "@mui/material";
 import React from "react";
+import { Card } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useNavigate } from "react-router-dom";
 
+/* Was a clickable <Card> with no keyboard access and pink-hardcoded tints. */
 const AddRestaurantCard = () => {
   const navigate = useNavigate();
+
   return (
     <Card
+      component="button"
+      type="button"
       onClick={() => navigate("/admin/restaurant/add-restaurant")}
-      className="dashboard-stat admin-add-restaurant-card flex min-h-[30rem] cursor-pointer items-center justify-center px-5 transition hover:-translate-y-1"
-      sx={{ width: 345, m: "0.25rem", borderRadius: "8px" }}
+      className="dashboard-stat admin-add-restaurant-card"
+      sx={{
+        width: 345,
+        maxWidth: "100%",
+        minHeight: "26rem",
+        m: "0.25rem",
+        px: 3,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+        textAlign: "center",
+        font: "inherit",
+        color: "inherit",
+      }}
     >
       <div className="flex flex-col items-center">
-        <div className="rounded-lg bg-pink-500/15 p-4 text-pink-300">
-          <AddIcon sx={{ fontSize: "5rem" }} />
+        <div className="admin-add-restaurant-card__icon">
+          <AddIcon sx={{ fontSize: "3.5rem" }} />
         </div>
-        <h1 className="mt-5 text-center text-xl font-semibold text-gray-100">
-          Add New Restaurants
-        </h1>
-        <p className="mt-2 text-center text-sm text-gray-400">
+        <h2 style={{ marginTop: 20, fontSize: "1.25rem", fontWeight: 700 }}>
+          Add a new restaurant
+        </h2>
+        <p
+          style={{
+            marginTop: 8,
+            color: "var(--text-muted)",
+            fontSize: "0.88rem",
+          }}
+        >
           Create your kitchen profile and start accepting orders.
         </p>
-        
       </div>
     </Card>
   );

@@ -1,93 +1,107 @@
 import React, { useEffect } from "react";
-import OrdersTable from "./OrderTable";
-import {
-  Card,
-  Chip,
-  FormControl,
-  FormControlLabel,
-  Radio,
-  RadioGroup,
-  Typography,
-} from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchRestaurantsOrder } from "../../State/Admin/Order/restaurants.order.action";
+import {
+  Card,
+  FormControl,
+  FormControlLabel,
+  FormLabel,
+  Radio,
+  RadioGroup,
+} from "@mui/material";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 
-const orderStatus = [
-  { label: "Pending", value: "PENDING" },
-  { label: "Completed", value: "COMPLETED" },
-  // { label: "Out For Delivery", value: "OUT_FOR_DELIVERY" },
-  // { label: "Delivered", value: "DELIVERED" },
+import OrdersTable from "./OrderTable";
+import { fetchRestaurantsOrder } from "../../State/Admin/Order/restaurants.order.action";
+import { SectionHeader, StatusChip } from "../../components/ui";
+
+/* The filter previously offered only Pending / Completed / All, with
+   OUT_FOR_DELIVERY and DELIVERED commented out — even though OrderTable sets
+   all four. An order moved to "Out for delivery" could therefore not be
+   filtered for at all. All four are now selectable. */
+const ORDER_STATUS = [
   { label: "All", value: "all" },
+  { label: "Pending", value: "PENDING" },
+  { label: "Out for delivery", value: "OUT_FOR_DELIVERY" },
+  { label: "Delivered", value: "DELIVERED" },
+  { label: "Completed", value: "COMPLETED" },
 ];
 
 const RestaurantsOrder = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const jwt = localStorage.getItem("jwt");
-  const { restaurant, auth } = useSelector((store) => store);
 
-  const decodedQueryString = decodeURIComponent(location.search);
-  const searchParams = new URLSearchParams(decodedQueryString);
+  const usersRestaurant = useSelector(
+    (store) => store.restaurant.usersRestaurant
+  );
+  const authJwt = useSelector((store) => store.auth.jwt);
+  const jwt = authJwt || localStorage.getItem("jwt");
+  const restaurantId = usersRestaurant?.id;
+
+  const searchParams = new URLSearchParams(decodeURIComponent(location.search));
   const filterValue = searchParams.get("order_status");
 
   useEffect(() => {
+    if (!restaurantId) return;
     dispatch(
       fetchRestaurantsOrder({
-        restaurantId: restaurant.usersRestaurant?.id,
+        restaurantId,
         orderStatus: filterValue,
-        jwt: auth.jwt || jwt,
+        jwt,
       })
     );
-  }, [auth.jwt, filterValue]);
+  }, [dispatch, restaurantId, filterValue, jwt]);
 
-  const handleFilter = (e, value) => {
-    const searchParams = new URLSearchParams(location.search);
-
+  const handleFilter = (event, value) => {
+    const next = new URLSearchParams(location.search);
     if (value === "all") {
-      searchParams.delete("order_status");
-    } else searchParams.set("order_status", e.target.value);
-
-    const query = searchParams.toString();
-    navigate({ search: `?${query}` });
+      next.delete("order_status");
+    } else {
+      next.set("order_status", value);
+    }
+    const query = next.toString();
+    navigate({ search: query ? `?${query}` : "" });
   };
-  
+
   return (
-    <div className="admin-orders-page px-2">
+    <div className="admin-orders-page p-4">
       <Card className="admin-order-filter-card p-5">
-        <div className="admin-section-heading">
-          <div className="admin-section-heading__icon">
-            <ReceiptLongIcon />
-          </div>
-          <div>
-            <p>Restaurant Orders</p>
-            <Typography variant="h5">Order Status</Typography>
-          </div>
-          <Chip className="status-info" label={filterValue || "all"} size="small" />
-        </div>
-        <FormControl className="py-10" component="fieldset">
+        <SectionHeader
+          icon={<ReceiptLongIcon />}
+          eyebrow="Restaurant orders"
+          title="Order status"
+          className="admin-section-heading"
+          action={<StatusChip status={filterValue || "all"} label={filterValue ? undefined : "All"} />}
+        />
+
+        <FormControl component="fieldset" sx={{ mt: 2.5 }}>
+          {/* The RadioGroup had no label of any kind. */}
+          <FormLabel
+            component="legend"
+            sx={{ fontSize: "0.78rem", mb: 1, color: "var(--text-muted)" }}
+          >
+            Filter by status
+          </FormLabel>
           <RadioGroup
             row
-            name="category"
-            value={filterValue ? filterValue : "all"}
+            name="order_status"
+            value={filterValue || "all"}
             onChange={handleFilter}
           >
-            {orderStatus.map((item, index) => (
+            {ORDER_STATUS.map((item) => (
               <FormControlLabel
-                key={index}
+                key={item.value}
                 value={item.value}
-                control={<Radio />}
+                control={<Radio size="small" />}
                 label={item.label}
-                sx={{ color: "gray" }}
               />
             ))}
           </RadioGroup>
         </FormControl>
       </Card>
 
-      <OrdersTable name={"All Orders"} />
+      <OrdersTable name="All orders" />
     </div>
   );
 };

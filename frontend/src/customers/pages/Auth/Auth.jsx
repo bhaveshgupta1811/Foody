@@ -1,85 +1,100 @@
-import { Alert, Box, Button, Modal, Snackbar } from "@mui/material";
-import React, { useEffect, useState } from "react";
-import RegistrationForm from "../../components/Register/Register";
+import React, { useEffect, useRef } from "react";
+import { Button } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+
+import RegistrationForm from "../../components/Register/Register";
 import LoginForm from "../../components/Login/Login";
 import ResetPasswordRequest from "./ResetPaswordRequest";
-import { useSelector } from "react-redux";
 import ResetPasswordForm from "./ResetPasswordForm";
+import { AppModal, useNotify } from "../../../components/ui";
 
-const style = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  width: 400,
-  bgcolor: "background.paper",
-  boxShadow: 24,
-  outline: "none",
-  p: 4,
+const ROUTES = {
+  "/account/login": {
+    title: "Welcome back",
+    description: "Sign in to order from your favourite kitchens.",
+  },
+  "/account/register": {
+    title: "Create your account",
+    description: "It takes about a minute.",
+  },
+  "/account/reset-password-request": {
+    title: "Reset your password",
+    description: "We'll email you a link to set a new one.",
+  },
+  "/account/reset-password": {
+    title: "Choose a new password",
+    description: "Pick something you haven't used before.",
+  },
 };
 
-const Auth = ({ open, handleClose }) => {
+/**
+ * Auth modal, driven by the URL pathname.
+ *
+ * The Snackbar that used to live here was nested INSIDE the modal, so auth
+ * success messages could never actually be seen — the modal closes on
+ * success, taking the toast with it. Feedback now goes through the app-wide
+ * NotificationProvider, which renders outside the modal tree.
+ */
+const Auth = ({ handleClose }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { auth } = useSelector((store) => store);
-  const [openSnackBar,setOpenSnackBar]=useState(false);
+  const { notify } = useNotify();
 
-useEffect(()=>{
-if(auth.success || auth.error)setOpenSnackBar(true)
-},[auth.success, auth.error])
+  const success = useSelector((store) => store.auth.success);
+  const error = useSelector((store) => store.auth.error);
+  const lastMessage = useRef(null);
 
-const handleCloseSnackBar=()=>{
-  setOpenSnackBar(false)
-}
+  useEffect(() => {
+    const message = error || success;
+    if (!message || message === lastMessage.current) return;
+    lastMessage.current = message;
+    notify(message, error ? "error" : "success");
+  }, [success, error, notify]);
+
+  const config = ROUTES[location.pathname];
+  const isReset =
+    location.pathname === "/account/reset-password-request" ||
+    location.pathname === "/account/reset-password";
+
+  const renderForm = () => {
+    switch (location.pathname) {
+      case "/account/register":
+        return <RegistrationForm />;
+      case "/account/reset-password":
+        return <ResetPasswordForm />;
+      case "/account/reset-password-request":
+        return <ResetPasswordRequest />;
+      default:
+        return <LoginForm />;
+    }
+  };
 
   return (
-    <>
-      <Modal
-        open={
-          location.pathname === "/account/register" ||
-          location.pathname === "/account/login" ||
-          location.pathname === "/account/reset-password-request" ||
-          location.pathname === "/account/reset-password"
-        }
-        onClose={handleClose}
-      >
-        <Box sx={style}>
-          {location.pathname === "/account/register" ? (
-            <RegistrationForm />
-          ) : location.pathname === "/account/login" ? (
-            <LoginForm />
-          ) : location.pathname === "/account/reset-password" ? <ResetPasswordForm/>: (
-            <ResetPasswordRequest />
-          )}
-          <div className="flex justify-center mt-5">
-            {location.pathname === "/account/reset-password-request" || location.pathname === "/account/reset-password"  ? (
-              <Button onClick={() => navigate("/account/login")}>
-                Go Back To Login
-              </Button>
-            ) : (
-              <Button
-                onClick={() => navigate("/account/reset-password-request")}
-              >
-                Forgot Pasword
-              </Button>
-            )}
-            <Snackbar
-              sx={{ zIndex: 50 }}
-              open={openSnackBar}
-              autoHideDuration={3000}
-              onClose={handleCloseSnackBar}
-              // handleClose={handleCloseSnackBar}
-              anchorOrigin={{ vertical: "top", horizontal: "right" }}
-            >
-              <Alert severity={auth.error?"error":"success"} sx={{ width: "100%" }}>
-                {auth.success || auth.error}
-              </Alert>
-            </Snackbar>
-          </div>
-        </Box>
-      </Modal>
-    </>
+    <AppModal
+      open={Boolean(config)}
+      onClose={handleClose}
+      title={config?.title}
+      description={config?.description}
+    >
+      {renderForm()}
+
+      <div className="flex justify-center mt-4">
+        {isReset ? (
+          <Button onClick={() => navigate("/account/login")} size="small">
+            Back to sign in
+          </Button>
+        ) : (
+          <Button
+            onClick={() => navigate("/account/reset-password-request")}
+            size="small"
+          >
+            {/* Was "Forgot Pasword". */}
+            Forgot password?
+          </Button>
+        )}
+      </div>
+    </AppModal>
   );
 };
 

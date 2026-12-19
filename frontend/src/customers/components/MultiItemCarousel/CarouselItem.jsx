@@ -1,16 +1,18 @@
-import React from 'react'
-import { topMeels } from '../../../Data/topMeels'
+import React from "react";
+import { SmartImage } from "../../../components/ui";
 
-const CarouselItem = ({image,title}) => {
-  return (
-    
-        <div className='flex flex-col justify-center items-center'>
-            <img className='w-[10rem] h-[10rem] lg:w-[14rem] lg:h-[14rem] rounded-full object-cover object-center' src={image} alt={title} />
-            <span className='py-5 font-semibold text-xl text-gray-400'>{title}</span>
-        </div>
-         
-    
-  )
-}
+/* Previously imported `topMeels` without ever using it. */
+const CarouselItem = ({ image, title }) => (
+  <div className="carousel-item">
+    <SmartImage
+      src={image}
+      alt={title}
+      width={96}
+      height={96}
+      rounded="var(--radius-pill)"
+    />
+    <span className="carousel-item__label">{title}</span>
+  </div>
+);
 
-export default CarouselItem
+export default CarouselItem;

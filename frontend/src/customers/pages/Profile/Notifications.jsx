@@ -1,42 +1,62 @@
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { getUsersNotificationAction } from "../../../State/Customers/Orders/Action";
-import { Card } from "@mui/material";
+import { Card, CardContent } from "@mui/material";
 import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
+
+import { getUsersNotificationAction } from "../../../State/Customers/Orders/Action";
+import {
+  EmptyState,
+  ListSkeleton,
+  SectionHeader,
+} from "../../../components/ui";
+import { stagger } from "../../../theme/motion";
 
 const Notifications = () => {
   const dispatch = useDispatch();
-
-  const { order } = useSelector((store) => store);
+  const notifications = useSelector((store) => store.order.notifications);
+  const loading = useSelector((store) => store.order.loading);
 
   useEffect(() => {
     dispatch(getUsersNotificationAction());
   }, [dispatch]);
 
+  const renderBody = () => {
+    /* Previously flashed "No notifications" before the fetch resolved. */
+    if (loading && !notifications?.length) {
+      return <ListSkeleton count={3} height={76} />;
+    }
+
+    if (!notifications?.length) {
+      return (
+        <EmptyState
+          animation="empty-plate"
+          title="No notifications"
+          description="Order updates and restaurant announcements will appear here."
+        />
+      );
+    }
+
+    return notifications.map((item, index) => (
+      <Card
+        className="account-notification-card stagger anim-fade-up"
+        style={stagger(index)}
+        key={item.id ?? index}
+      >
+        <CardContent sx={{ py: 2 }}>
+          <p>{item.message}</p>
+        </CardContent>
+      </Card>
+    ));
+  };
+
   return (
-    <div className="account-page space-y-5 px-5 lg:px-20">
-      <div className="account-page-header">
-        <div className="account-page-header__icon">
-          <NotificationsNoneIcon />
-        </div>
-        <div>
-          <p className="account-page-eyebrow">Updates</p>
-          <h1>Notifications</h1>
-        </div>
-      </div>
-      {order.notifications.length ? (
-        order.notifications.map((item, index) => (
-          <Card className="account-notification-card stagger" style={{ "--delay": `${index * 55}ms` }} key={item.id || index}>
-            <p>{item.message}</p>
-          </Card>
-        ))
-      ) : (
-        <div className="account-empty-state">
-          <NotificationsNoneIcon sx={{ fontSize: "3.5rem" }} />
-          <h2>No notifications</h2>
-          <p>Order updates and restaurant alerts will appear here.</p>
-        </div>
-      )}
+    <div className="account-page space-y-4 px-5 lg:px-20">
+      <SectionHeader
+        icon={<NotificationsNoneIcon />}
+        eyebrow="Updates"
+        title="Notifications"
+      />
+      {renderBody()}
     </div>
   );
 };

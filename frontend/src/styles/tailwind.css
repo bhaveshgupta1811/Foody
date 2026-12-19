@@ -1,0 +1,16 @@
+/* Tailwind's three directives live in their own file purely to control
+   cascade position.
+
+   They used to sit at line 427 of a 1169-line index.css, which meant
+   Preflight's element resets were emitted after ~426 lines of custom CSS.
+   Importing this file from src/index.js between base.css and index.css puts
+   Preflight above our base defaults and utilities above nothing but the
+   component layer — which is the order we actually want.
+
+   Note: this split MUST be done with JS imports, not CSS @import. css-loader
+   emits imported modules before the importing file's own rules regardless of
+   where the @import statement sits, which would invert the order. */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

@@ -1,32 +1,17 @@
 import React from "react";
 import { Route, Routes } from "react-router-dom";
 import CustomerRoutes from "./CustomerRoutes";
-import Admin from "../Admin/Admin";
-import AdminDashboard from "../Admin/Dashboard/AdminDashboard";
-import SuperAdmin from "../SuperAdmin/SuperAdmin";
-import { useSelector } from "react-redux";
-import NotFound from "../customers/pages/NotFound/NotFound";
-import IngredientsList from "../Data/Demo";
-import CreateRestaurantForm from "../Admin/AddRestaurants/CreateRestaurantForm";
 import AdminRouters from "./AdminRouters";
 
-const Routers = () => {
-  const { auth } = useSelector((store) => store);
-
-  return (
-    <>
-   
-    <Routes>
-      
-      <Route
-        path="/admin/restaurant/*"
-        element={<AdminRouters/>}
-      />
-      <Route path="/*" element={<CustomerRoutes />} />
-    </Routes>
-    </>
-    
-  );
-};
+/* Six unused imports were removed from this file (Admin, AdminDashboard,
+   SuperAdmin, NotFound, IngredientsList, CreateRestaurantForm) along with a
+   `useSelector((store) => store)` that subscribed the top-level router to
+   every action in the app without reading anything from it. */
+const Routers = () => (
+  <Routes>
+    <Route path="/admin/restaurant/*" element={<AdminRouters />} />
+    <Route path="/*" element={<CustomerRoutes />} />
+  </Routes>
+);
 
 export default Routers;
