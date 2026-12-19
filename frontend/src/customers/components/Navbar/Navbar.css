@@ -1,10 +1,23 @@
-li{
-    list-style: none;
+/* Navbar-specific styles.
+ *
+ * This file used to contain a global `li { list-style: none }` — an unscoped
+ * reset applied to every list in the entire application, added only to hide
+ * the bullet on a `<li>` that was sitting outside any list. Both the stray
+ * <li> and the global reset are gone.
+ *
+ * The Playball script font that `.logo` depended on has also been dropped
+ * along with its <link> in index.html: a casual script wordmark reads against
+ * the premium direction, and removing it saves a render-blocking font
+ * request. The wordmark is now Inter with an accent tile. */
+
+.app-logo {
+  font-family: inherit;
+  padding: 0;
 }
 
-.logo{
-    font-family: 'Playball', cursive;
-    
-/* font-family: 'Playball', cursive; */
-/* font-family: 'Poppins', sans-serif; */
+/* The drawer is a nav landmark; its items should fill the panel width. */
+.nav-drawer nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }

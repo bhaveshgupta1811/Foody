@@ -1,12 +1,10 @@
-import React from 'react'
-import SuperAdminCustomerTable from './SuperAdminCustomerTable'
+import React from "react";
+import SuperAdminCustomerTable from "./SuperAdminCustomerTable";
 
-const Customers = () => {
-  return (
-    <div>
-        <SuperAdminCustomerTable name={"All Customers"}/>
-    </div>
-  )
-}
+const Customers = () => (
+  <div className="admin-food-page p-4">
+    <SuperAdminCustomerTable name="All customers" />
+  </div>
+);
 
-export default Customers
+export default Customers;

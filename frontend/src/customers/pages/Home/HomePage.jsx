@@ -1,97 +1,149 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { Button } from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+
 import "./HomePage.css";
 import MultipleItemsCarousel from "../../components/MultiItemCarousel/MultiItemCarousel";
 import RestaurantCard from "../../components/RestarentCard/RestaurantCard";
-import { useDispatch, useSelector } from "react-redux";
-import { getAllRestaurantsAction } from "../../../State/Customers/Restaurant/restaurant.action";
-import SearchIcon from "@mui/icons-material/Search";
-import { useNavigate } from "react-router-dom";
+import { CardGridSkeleton, EmptyState } from "../../../components/ui";
 
 const HomePage = () => {
-  const { auth, restaurant } = useSelector((store) => store);
-  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const sectionRef = useRef(null);
+  const user = useSelector((store) => store.auth.user);
+  const restaurants = useSelector((store) => store.restaurant.restaurants);
+  const loading = useSelector((store) => store.restaurant.loading);
+  const jwt = useSelector((store) => store.auth.jwt) || localStorage.getItem("jwt");
 
-  useEffect(() => {
-    if (auth.user) {
-      dispatch(getAllRestaurantsAction(localStorage.getItem("jwt")));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth.user]);
+  /* The duplicate `getAllRestaurantsAction` dispatch that used to live here
+     is gone — App.js already fetches on session hydration, and Restaurant.jsx
+     fetched a third time for its "related" strip. */
 
-  /* IntersectionObserver — fade-in-up on scroll */
+  /* Scroll reveal. Observes a live NodeList each time the list changes. */
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add("section-visible");
+            observer.unobserve(entry.target);
           }
         });
       },
       { threshold: 0.08 }
     );
-    document
-      .querySelectorAll(".observe-section")
-      .forEach((el) => observer.observe(el));
+    const nodes = document.querySelectorAll(".observe-section");
+    nodes.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [restaurant.restaurants]);
+  }, [restaurants]);
+
+  const hasRestaurants = restaurants?.length > 0;
+
+  /* The backend guards /api/** with `.authenticated()`, so restaurants cannot
+     be fetched while signed out. Previously this branch rendered skeletons
+     forever; now it states the requirement and offers the way forward. */
+  const renderRestaurants = () => {
+    if (!jwt && !user) {
+      return (
+        <EmptyState
+          animation={null}
+          icon={LockOutlinedIcon}
+          title="Sign in to browse restaurants"
+          description="Restaurant listings are personalised to your account, so you'll need to sign in to see what's available near you."
+          actionLabel="Sign in or create an account"
+          onAction={() => navigate("/account/login")}
+        />
+      );
+    }
+
+    if (loading || (!hasRestaurants && !loading && restaurants === undefined)) {
+      return <CardGridSkeleton count={6} />;
+    }
+
+    if (!hasRestaurants) {
+      /* A genuinely empty list is no longer indistinguishable from loading. */
+      return (
+        <EmptyState
+          animation="no-results"
+          title="No restaurants available yet"
+          description="There are no restaurants listed right now. Check back shortly — new kitchens are added regularly."
+        />
+      );
+    }
+
+    return (
+      <div className="rest-grid">
+        {restaurants.map((item, i) => (
+          <div key={item.id} style={{ width: "17rem", flex: "0 0 17rem" }}>
+            <RestaurantCard data={item} index={i} />
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   return (
     <div className="homepage">
-      {/* ═══════════ HERO BANNER ═══════════ */}
-      <section className="banner relative flex flex-col justify-center items-center">
+      {/* ═══════════ HERO ═══════════ */}
+      <section className="banner">
+        <div className="banner__media" aria-hidden="true" />
         <div className="banner__overlay" />
         <div className="banner__fade" />
 
-        {/* Content */}
-        <div className="banner__content z-10 text-center">
-          <p className="banner__title">Foody</p>
+        <div className="banner__content">
+          {/* Was a <p> styled to look like a heading, leaving the page with
+              no h1 and screen readers with no outline. */}
+          <h1 className="banner__title">Foody</h1>
           <p className="banner__subtitle">
-            Taste the Convenience — Food, Fast &amp; Delivered.
+            Taste the convenience — food, fast &amp; delivered.
           </p>
 
-          {/* Quick Search Bar */}
-          <div className="banner__search" onClick={() => navigate("/search")}>
-            <SearchIcon sx={{ color: "rgba(0,0,0,0.5)", fontSize: "1.2rem" }} />
-            <span style={{ color: "rgba(0,0,0,0.45)", fontSize: "0.9rem" }}>
-              Search for dishes, restaurants…
-            </span>
-          </div>
+          <button
+            type="button"
+            className="banner__search"
+            onClick={() => navigate("/search")}
+            aria-label="Search for dishes and restaurants"
+          >
+            <SearchIcon sx={{ fontSize: "1.2rem" }} />
+            <span>Search for dishes, restaurants…</span>
+          </button>
         </div>
       </section>
 
-      {/* ═══════════ TOP MEALS CAROUSEL ═══════════ */}
-      <section className="px-5 lg:px-20 py-10 observe-section section-init">
-        <p className="section-heading">🔥 Top Meals</p>
+      {/* ═══════════ TOP MEALS ═══════════ */}
+      <section className="page-gutter py-10 observe-section section-init">
+        <h2 className="section-heading">Top meals</h2>
+        <p className="section-subheading">
+          The dishes people order again and again.
+        </p>
         <MultipleItemsCarousel />
       </section>
 
-      {/* ═══════════ RESTAURANT GRID ═══════════ */}
-      <section className="px-5 lg:px-20 pb-16 observe-section section-init" ref={sectionRef}>
-        <h1 className="section-heading">
-          🍽️ Order From Our Handpicked Favourites
-        </h1>
+      {/* ═══════════ RESTAURANTS ═══════════ */}
+      <section className="page-gutter pb-16 observe-section section-init">
+        <div className="section-head">
+          <div>
+            <h2 className="section-heading">Restaurants near you</h2>
+            <p className="section-subheading">
+              Handpicked kitchens delivering in your area.
+            </p>
+          </div>
+          {hasRestaurants && (
+            <Button
+              variant="outlined"
+              startIcon={<StorefrontOutlinedIcon />}
+              onClick={() => navigate("/search")}
+              sx={{ flexShrink: 0 }}
+            >
+              Browse dishes
+            </Button>
+          )}
+        </div>
 
-        {restaurant.restaurants.length === 0 ? (
-          /* Skeleton placeholders */
-          <div className="rest-grid">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="skeleton"
-                style={{ height: 280, borderRadius: 16 }}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="rest-grid">
-            {restaurant.restaurants.map((item, i) => (
-              <RestaurantCard key={item.id} data={item} index={i} />
-            ))}
-          </div>
-        )}
+        {renderRestaurants()}
       </section>
     </div>
   );

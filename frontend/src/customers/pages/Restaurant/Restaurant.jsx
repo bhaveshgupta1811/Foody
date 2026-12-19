@@ -1,46 +1,79 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { Backdrop, CircularProgress } from "@mui/material";
+import { useDispatch, useSelector } from "react-redux";
+import LocationOnIcon from "@mui/icons-material/LocationOn";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
+import TuneIcon from "@mui/icons-material/Tune";
+
 import MenuItemCard from "../../components/MenuItem/MenuItemCard";
 import RestaurantCard from "../../components/RestarentCard/RestaurantCard";
-import { useDispatch, useSelector } from "react-redux";
 import {
-  getAllRestaurantsAction,
   getRestaurantById,
   getRestaurantsCategory,
 } from "../../../State/Customers/Restaurant/restaurant.action";
 import { getMenuItemsByRestaurantId } from "../../../State/Customers/Menu/menu.action";
-import LocationOnIcon from "@mui/icons-material/LocationOn";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import StarIcon from "@mui/icons-material/Star";
-import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
-import TuneIcon from "@mui/icons-material/Tune";
+import {
+  EmptyState,
+  MenuItemSkeleton,
+  SkeletonBlock,
+  SmartImage,
+} from "../../../components/ui";
 
-/* ── Filter config ─────────────────────────────────────── */
-const foodTypes = [
-  { label: "All", value: "all" },
-  { label: "Veg Only", value: "vegetarian" },
-  { label: "Non-Veg Only", value: "non_vegetarian" },
+const FOOD_TYPES = [
+  { label: "All items", value: "all" },
+  { label: "Vegetarian", value: "vegetarian" },
+  { label: "Non-vegetarian", value: "non_vegetarian" },
   { label: "Seasonal", value: "seasonal" },
 ];
 
-/* ═══════════════════════════════════════════════════════ */
+const FALLBACK_HERO =
+  "https://images.pexels.com/photos/958545/pexels-photo-958545.jpeg?auto=compress&cs=tinysrgb&w=1600&dpr=1";
+
+/**
+ * Restaurant detail page.
+ *
+ * This was the heaviest file in the app for inline styling — 27 separate
+ * `style={{}}` objects, all of them hardcoding colours that only worked in
+ * dark mode. They are now token-driven classes.
+ *
+ * Other fixes:
+ *  - The hardcoded "4.2" star rating is gone; the model has no rating field,
+ *    so that number was fabricated.
+ *  - The fallback hero loaded a full-resolution Pexels image with no sizing
+ *    parameters. Now requests a 1600px variant.
+ *  - A full-screen Backdrop covered the page while the hero, title and info
+ *    pills rendered `undefined` underneath it. Replaced with skeletons that
+ *    match the real layout.
+ *  - Dropped the third duplicate `getAllRestaurantsAction` dispatch; the
+ *    related strip reads the list App.js already fetched.
+ */
 const Restaurant = () => {
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
   const { id } = useParams();
-  const { restaurant, menu } = useSelector((store) => store);
-  const jwt = localStorage.getItem("jwt");
 
-  const decoded = decodeURIComponent(location.search);
-  const searchParams = new URLSearchParams(decoded);
+  const details = useSelector((store) => store.restaurant.restaurant);
+  const allRestaurants = useSelector((store) => store.restaurant.restaurants);
+  const categories = useSelector((store) => store.restaurant.categories);
+  const restaurantLoading = useSelector((store) => store.restaurant.loading);
+  const menuItems = useSelector((store) => store.menu.menuItems);
+  const menuLoading = useSelector((store) => store.menu.loading);
+  const authJwt = useSelector((store) => store.auth.jwt);
+
+  const jwt = authJwt || localStorage.getItem("jwt");
+
+  const searchParams = new URLSearchParams(decodeURIComponent(location.search));
   const foodType = searchParams.get("food_type");
   const foodCategory = searchParams.get("food_category");
 
-  /* ── load data ── */
   useEffect(() => {
     dispatch(getRestaurantById({ jwt, restaurantId: id }));
+    dispatch(getRestaurantsCategory({ restaurantId: id, jwt }));
+  }, [dispatch, jwt, id]);
+
+  useEffect(() => {
     dispatch(
       getMenuItemsByRestaurantId({
         jwt,
@@ -51,297 +84,230 @@ const Restaurant = () => {
         foodCategory: foodCategory || "",
       })
     );
-    dispatch(getRestaurantsCategory({ restaurantId: id, jwt }));
-    // load all restaurants once for the "Related" strip
-    dispatch(getAllRestaurantsAction(jwt));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, foodType, foodCategory]);
+  }, [dispatch, jwt, id, foodType, foodCategory]);
 
-  /* ── filter handlers ── */
-  const handleFoodTypeFilter = (value) => {
+  const setParam = (key, value) => {
     const sp = new URLSearchParams(location.search);
     if (value === "all") {
-      sp.delete("food_type");
-      sp.delete("food_category");
+      sp.delete(key);
+      if (key === "food_type") sp.delete("food_category");
     } else {
-      sp.set("food_type", value);
+      sp.set(key, value);
     }
-    navigate({ search: `?${sp.toString()}` });
+    navigate({ search: sp.toString() ? `?${sp.toString()}` : "" });
   };
 
-  const handleCategoryFilter = (value) => {
-    const sp = new URLSearchParams(location.search);
-    if (value === "all") {
-      sp.delete("food_category");
-    } else {
-      sp.set("food_category", value);
+  const relatedRestaurants = useMemo(() => {
+    const city = details?.address?.city;
+    return (allRestaurants || [])
+      .filter((r) => r.id !== Number(id) && (!city || r.address?.city === city))
+      .slice(0, 8);
+  }, [allRestaurants, details?.address?.city, id]);
+
+  const isOpen = Boolean(details?.open);
+  const heroImg = details?.images?.[0] || FALLBACK_HERO;
+  const hasFilter = Boolean(foodType || foodCategory);
+
+  const renderMenu = () => {
+    if (menuLoading) return <MenuItemSkeleton count={5} />;
+
+    if (!menuItems?.length) {
+      return hasFilter ? (
+        <EmptyState
+          animation="no-results"
+          title="No dishes match this filter"
+          description="Nothing on this menu fits the filters you've selected. Try clearing them to see the full menu."
+          actionLabel="Clear filters"
+          onAction={() => navigate({ search: "" })}
+        />
+      ) : (
+        <EmptyState
+          animation="empty-plate"
+          title="This menu is empty"
+          description="This restaurant hasn't published any dishes yet. Try another kitchen nearby."
+          actionLabel="Browse restaurants"
+          onAction={() => navigate("/")}
+        />
+      );
     }
-    navigate({ search: `?${sp.toString()}` });
+
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {menuItems.map((item, i) => (
+          <MenuItemCard key={item.id} item={item} index={i} />
+        ))}
+      </div>
+    );
   };
-
-  /* ── related restaurants (same city, exclude self) ── */
-  const currentCity = restaurant.restaurant?.address?.city;
-  const relatedRestaurants = restaurant.restaurants
-    ?.filter(
-      (r) =>
-        r.id !== Number(id) &&
-        (!currentCity || r.address?.city === currentCity)
-    )
-    .slice(0, 8);
-
-  /* ── hero image ── */
-  const heroImg =
-    restaurant.restaurant?.images?.[0] ||
-    "https://images.pexels.com/photos/958545/pexels-photo-958545.jpeg";
 
   return (
     <>
       {/* ═══════════ HERO ═══════════ */}
       <div className="rest-hero">
-        <img className="rest-hero__img" src={heroImg} alt={restaurant.restaurant?.name} />
+        <SmartImage
+          className="rest-hero__img-box"
+          src={heroImg}
+          alt={details?.name ? `${details.name} storefront` : ""}
+          rounded="0"
+        />
         <div className="rest-hero__overlay" />
+
         <div className="rest-hero__content">
-          {/* Breadcrumb */}
-          <p
-            style={{
-              fontSize: "0.75rem",
-              color: "rgba(255,255,255,0.5)",
-              marginBottom: 8,
-              display: "flex",
-              alignItems: "center",
-              gap: 4,
-            }}
-          >
-            Home
-            <span style={{ opacity: 0.4 }}>›</span>
-            {restaurant.restaurant?.address?.country}
-            <span style={{ opacity: 0.4 }}>›</span>
-            {restaurant.restaurant?.name}
-            <span style={{ opacity: 0.4 }}>›</span>
-            <span style={{ color: "#e91e63" }}>Order Online</span>
-          </p>
+          <nav aria-label="Breadcrumb" className="rest-hero__crumbs">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="rest-crumb"
+            >
+              Home
+            </button>
+            {details?.address?.city && (
+              <>
+                <span aria-hidden="true" className="rest-crumb__sep">
+                  ›
+                </span>
+                <span>{details.address.city}</span>
+              </>
+            )}
+            <span aria-hidden="true" className="rest-crumb__sep">
+              ›
+            </span>
+            <span className="rest-crumb--current">Order online</span>
+          </nav>
 
-          <h1
-            style={{
-              fontSize: "clamp(1.6rem, 5vw, 2.8rem)",
-              fontWeight: 800,
-              color: "#fff",
-              margin: "0 0 6px",
-              lineHeight: 1.1,
-            }}
-          >
-            {restaurant.restaurant?.name}
-          </h1>
-          <p style={{ color: "rgba(255,255,255,0.65)", fontSize: "0.9rem", maxWidth: 540 }}>
-            {restaurant.restaurant?.description}
-          </p>
-
-          {/* Quick stats row */}
-          <div style={{ display: "flex", gap: 18, marginTop: 14, flexWrap: "wrap" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 5, color: "#f59e0b", fontWeight: 700 }}>
-              <StarIcon sx={{ fontSize: "1rem" }} /> 4.2
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: 5, color: "rgba(255,255,255,0.55)", fontSize: "0.85rem" }}>
-              <AccessTimeIcon sx={{ fontSize: "1rem" }} />
-              {restaurant.restaurant?.openingHours || "Open Now"}
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: 5, color: "rgba(255,255,255,0.55)", fontSize: "0.85rem" }}>
-              <LocationOnIcon sx={{ fontSize: "1rem" }} />
-              {restaurant.restaurant?.address?.streetAddress},{" "}
-              {restaurant.restaurant?.address?.city}
-            </span>
-          </div>
+          {restaurantLoading && !details ? (
+            <div style={{ display: "grid", gap: 10, maxWidth: 540 }}>
+              <SkeletonBlock width="60%" height={38} />
+              <SkeletonBlock width="85%" height={16} />
+            </div>
+          ) : (
+            <>
+              <h1 className="rest-hero__title">{details?.name}</h1>
+              {details?.description && (
+                <p className="rest-hero__desc">{details.description}</p>
+              )}
+            </>
+          )}
         </div>
       </div>
 
-      {/* ═══════════ INFO BAR (pills) ═══════════ */}
+      {/* ═══════════ INFO BAR ═══════════ */}
       <div className="rest-info-bar">
         <span className="rest-info-pill">
           <RestaurantMenuIcon sx={{ fontSize: "0.85rem" }} />
-          {restaurant.categories?.length || 0} Categories
+          {categories?.length || 0} categories
         </span>
         <span className="rest-info-pill">
           <AccessTimeIcon sx={{ fontSize: "0.85rem" }} />
-          {restaurant.restaurant?.openingHours || "Check Timings"}
+          {details?.openingHours || "Check timings"}
         </span>
-        <span className="rest-info-pill">
-          <LocationOnIcon sx={{ fontSize: "0.85rem" }} />
-          {restaurant.restaurant?.address?.city || "City"}
-        </span>
+        {details?.address?.city && (
+          <span className="rest-info-pill">
+            <LocationOnIcon sx={{ fontSize: "0.85rem" }} />
+            {details.address.streetAddress
+              ? `${details.address.streetAddress}, ${details.address.city}`
+              : details.address.city}
+          </span>
+        )}
         <span
-          className="rest-info-pill"
-          style={{
-            background: restaurant.restaurant?.open
-              ? "rgba(22,163,74,0.15)"
-              : "rgba(220,38,38,0.15)",
-            borderColor: restaurant.restaurant?.open
-              ? "rgba(22,163,74,0.4)"
-              : "rgba(220,38,38,0.4)",
-            color: restaurant.restaurant?.open ? "#4ade80" : "#f87171",
-          }}
+          className={`rest-info-pill ${
+            isOpen ? "rest-info-pill--open" : "rest-info-pill--closed"
+          }`}
         >
-          {restaurant.restaurant?.open ? "● Open" : "● Closed"}
+          {isOpen ? "Open now" : "Closed"}
         </span>
       </div>
 
       {/* ═══════════ BODY ═══════════ */}
       <div className="restaurant-menu-shell lg:flex gap-8 relative">
-        {/* ── Sidebar Filters ── */}
         <aside
           className="restaurant-menu-sidebar lg:sticky top-24 self-start"
+          aria-label="Menu filters"
         >
-          {/* Food Type */}
-          <div
-            style={{
-              background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(255,255,255,0.08)",
-              borderRadius: 14,
-              padding: "16px",
-              marginBottom: 16,
-            }}
-          >
-            <p
-              style={{
-                fontSize: "0.75rem",
-                fontWeight: 700,
-                color: "rgba(255,255,255,0.4)",
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                marginBottom: 12,
-              }}
-            >
-              <TuneIcon sx={{ fontSize: "0.95rem", marginRight: "0.35rem" }} />
-              Food Type
+          <div style={{ marginBottom: 16 }}>
+            <p className="restaurant-menu-filter-label">
+              <TuneIcon sx={{ fontSize: "0.95rem", mr: 0.5 }} />
+              Food type
             </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {foodTypes.map((ft) => (
-                <button
-                  key={ft.value}
-                  className={`rest-filter-btn ${
-                    (foodType || "all") === ft.value ? "active" : ""
-                  }`}
-                  style={{ textAlign: "left" }}
-                  onClick={() => handleFoodTypeFilter(ft.value)}
-                >
-                  {ft.label}
-                </button>
-              ))}
+            <div className="restaurant-menu-filter-group">
+              {FOOD_TYPES.map((ft) => {
+                const active = (foodType || "all") === ft.value;
+                return (
+                  <button
+                    key={ft.value}
+                    type="button"
+                    className={`rest-filter-btn ${active ? "active" : ""}`}
+                    aria-pressed={active}
+                    onClick={() => setParam("food_type", ft.value)}
+                  >
+                    {ft.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Category */}
-          {restaurant?.categories?.length > 0 && (
-            <div
-              style={{
-                background: "rgba(255,255,255,0.04)",
-                border: "1px solid rgba(255,255,255,0.08)",
-                borderRadius: 14,
-                padding: "16px",
-              }}
-            >
-              <p
-                style={{
-                  fontSize: "0.75rem",
-                  fontWeight: 700,
-                  color: "rgba(255,255,255,0.4)",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.08em",
-                  marginBottom: 12,
-                }}
-              >
-                Category
-              </p>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {categories?.length > 0 && (
+            <div>
+              <p className="restaurant-menu-filter-label">Category</p>
+              <div className="restaurant-menu-filter-group">
                 <button
+                  type="button"
                   className={`rest-filter-btn ${
-                    !foodCategory || foodCategory === "all" ? "active" : ""
+                    !foodCategory ? "active" : ""
                   }`}
-                  style={{ textAlign: "left" }}
-                  onClick={() => handleCategoryFilter("all")}
+                  aria-pressed={!foodCategory}
+                  onClick={() => setParam("food_category", "all")}
                 >
                   All
                 </button>
-                {restaurant.categories.map((cat) => (
-                  <button
-                    key={cat.name}
-                    className={`rest-filter-btn ${
-                      foodCategory === cat.name ? "active" : ""
-                    }`}
-                    style={{ textAlign: "left" }}
-                    onClick={() => handleCategoryFilter(cat.name)}
-                  >
-                    {cat.name}
-                  </button>
-                ))}
+                {categories.map((cat) => {
+                  const active = foodCategory === cat.name;
+                  return (
+                    <button
+                      key={cat.id ?? cat.name}
+                      type="button"
+                      className={`rest-filter-btn ${active ? "active" : ""}`}
+                      aria-pressed={active}
+                      onClick={() => setParam("food_category", cat.name)}
+                    >
+                      {cat.name}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
         </aside>
 
-        {/* ── Menu Items ── */}
         <div className="restaurant-menu-list">
           <div className="restaurant-menu-heading">
             <div>
-              <p className="restaurant-menu-eyebrow">Order Online</p>
-              <h2>Recommended Dishes</h2>
+              <p className="restaurant-menu-eyebrow">Order online</p>
+              <h2>Recommended dishes</h2>
             </div>
-            <span>{menu?.menuItems?.length || 0} items</span>
+            <span>
+              {menuLoading ? "Loading…" : `${menuItems?.length || 0} items`}
+            </span>
           </div>
-          {menu?.menuItems?.length === 0 && !menu.loading && (
-            <div
-              style={{
-                textAlign: "center",
-                padding: "60px 0",
-                color: "rgba(255,255,255,0.3)",
-              }}
-            >
-              <RestaurantMenuIcon sx={{ fontSize: "3rem", marginBottom: 1 }} />
-              <p style={{ fontSize: "1rem" }}>No items found for this filter.</p>
-            </div>
-          )}
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {menu?.menuItems?.map((item, i) => (
-              <MenuItemCard key={item.id} item={item} index={i} />
-            ))}
-          </div>
+
+          {renderMenu()}
         </div>
       </div>
 
-      {/* ═══════════ RELATED RESTAURANTS ═══════════ */}
-      {relatedRestaurants?.length > 0 && (
-        <div
-          style={{
-            padding: "32px 40px",
-            borderTop: "1px solid rgba(255,255,255,0.07)",
-          }}
-        >
-          <h2
-            style={{
-              fontSize: "1.3rem",
-              fontWeight: 700,
-              color: "#f0f0f0",
-              marginBottom: 20,
-            }}
-          >
-            More Restaurants Near You
+      {/* ═══════════ RELATED ═══════════ */}
+      {relatedRestaurants.length > 0 && (
+        <section className="rest-related">
+          <h2 className="section-heading" style={{ marginBottom: 20 }}>
+            More restaurants near you
           </h2>
           <div className="related-strip">
             {relatedRestaurants.map((r, i) => (
-              <div key={r.id} style={{ flexShrink: 0 }}>
-                <RestaurantCard data={r} index={i} />
-              </div>
+              <RestaurantCard key={r.id} data={r} index={i} />
             ))}
           </div>
-        </div>
+        </section>
       )}
-
-      {/* ═══════════ LOADING BACKDROP ═══════════ */}
-      <Backdrop
-        sx={{ color: "#fff", zIndex: (theme) => theme.zIndex.drawer + 1 }}
-        open={menu.loading || restaurant.loading}
-      >
-        <CircularProgress color="inherit" />
-      </Backdrop>
     </>
   );
 };

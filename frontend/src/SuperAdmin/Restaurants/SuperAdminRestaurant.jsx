@@ -1,12 +1,10 @@
-import React from 'react'
-import RestaurantTable from './RestaurantTable'
+import React from "react";
+import RestaurantTable from "./RestaurantTable";
 
-const SuperAdminRestaurant = () => {
-  return (
-    <div>
-        <RestaurantTable name={"All Restaurants"}/>
-    </div>
-  )
-}
+const SuperAdminRestaurant = () => (
+  <div className="admin-food-page p-4">
+    <RestaurantTable name="All restaurants" />
+  </div>
+);
 
-export default SuperAdminRestaurant
+export default SuperAdminRestaurant;

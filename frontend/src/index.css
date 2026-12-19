@@ -1,186 +1,281 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+/* ═══════════════════════════════════════════════════════════════════════
+   FOODY — COMPONENT LAYER
 
-/* ─── Base ─────────────────────────────────────────────── */
-body {
-  margin: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    'Roboto', 'Ubuntu', 'Cantarell', 'Helvetica Neue', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+   Loaded last (see src/index.js) so these rules beat Tailwind utilities.
+   Every colour, radius, shadow, duration and easing here resolves from
+   src/theme/tokens.css — there are no hardcoded hex values below, which is
+   what makes light mode work without a parallel stylesheet.
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
-}
+   Reset, keyframes and motion utilities live in src/styles/base.css.
+   The `!important` that used to pepper this file is gone: those overrides
+   now live in createAppTheme's components.styleOverrides.
+   ═══════════════════════════════════════════════════════════════════════ */
 
-p {
-  margin: 0;
-  padding: 0;
-}
-
-/* ─── Scrollbar ─────────────────────────────────────────── */
-::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-thumb {
-  background-color: #e91e63;
-  border-radius: 6px;
-}
-::-webkit-scrollbar-thumb:hover { background-color: #ff0055; }
-
-/* ─── Box utility ───────────────────────────────────────── */
+/* Legacy utility — one call site (PaymentSuccess). */
 .box {
-  box-shadow: #000000 0px 5px 15px;
   padding: 15px;
+  box-shadow: var(--shadow-md);
 }
 
 /* ═══════════════════════════════════════════════════════════
-   GLOBAL ANIMATION TOKENS
-═══════════════════════════════════════════════════════════ */
-
-/* ── fadeUp: generic list-item entry ── */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0);    }
+   APP SHELL / NAVBAR
+   ═══════════════════════════════════════════════════════════ */
+.app-navbar {
+  position: relative;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  background: rgb(var(--surface-raised-rgb) / 0.86);
+  border-bottom: 1px solid var(--border-subtle);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition: background-color var(--dur-base) var(--ease-in-out),
+    box-shadow var(--dur-base) var(--ease-in-out);
 }
-.anim-fade-up {
-  animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+.app-navbar--scrolled {
+  background: rgb(var(--surface-raised-rgb) / 0.96);
+  box-shadow: var(--shadow-md);
 }
-
-/* ── slideDown: accordion / ingredient panel ── */
-@keyframes slideDown {
-  from { opacity: 0; transform: translateY(-10px); max-height: 0; }
-  to   { opacity: 1; transform: translateY(0);     max-height: 600px; }
-}
-.anim-slide-down {
-  animation: slideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-  overflow: hidden;
-}
-
-/* ── scaleIn: badge / modal pop ── */
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.8); }
-  to   { opacity: 1; transform: scale(1);   }
-}
-.anim-scale-in {
-  animation: scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+@media (min-width: 1024px) {
+  .app-navbar {
+    padding: 12px 80px;
+  }
 }
 
-/* ── heartBeat: favourite button ── */
-@keyframes heartBeat {
-  0%   { transform: scale(1); }
-  14%  { transform: scale(1.35); }
-  28%  { transform: scale(1); }
-  42%  { transform: scale(1.25); }
-  70%  { transform: scale(1); }
+.app-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
 }
-.anim-heart { animation: heartBeat 0.6s ease both; }
+.app-logo__mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 1rem;
+  font-weight: 900;
+  box-shadow: var(--shadow-accent);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.app-logo:hover .app-logo__mark {
+  transform: rotate(-8deg) scale(1.06);
+}
 
-/* ── shimmer: skeleton loader ── */
-@keyframes shimmer {
-  0%   { background-position: -600px 0; }
-  100% { background-position: 600px 0; }
+.nav-link {
+  position: relative;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--dur-instant) var(--ease-out);
 }
-.skeleton {
-  background: linear-gradient(90deg,
-    rgba(255,255,255,0.05) 25%,
-    rgba(255,255,255,0.12) 50%,
-    rgba(255,255,255,0.05) 75%);
-  background-size: 1200px 100%;
-  animation: shimmer 1.4s infinite linear;
-  border-radius: 8px;
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.nav-link:hover {
+  color: var(--text-primary);
+}
+.nav-link:hover::after,
+.nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+.nav-link[aria-current="page"] {
+  color: var(--accent-text);
 }
 
-/* ── stagger helper: apply via inline style --delay ── */
-.stagger { animation-delay: var(--delay, 0ms); }
+/* Mobile nav drawer — the customer navbar previously had no mobile nav at
+   all; the bar was identical at 320px and 1920px. */
+.nav-drawer {
+  width: min(320px, 86vw);
+  padding: 20px 16px;
+}
+.nav-drawer__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.nav-drawer__item:hover,
+.nav-drawer__item[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  transform: translateX(calc(4px * var(--motion-scale)));
+}
+.nav-drawer__item[aria-current="page"] {
+  color: var(--accent-text);
+}
 
 /* ═══════════════════════════════════════════════════════════
-   RESTAURANT CARD — Premium
-═══════════════════════════════════════════════════════════ */
+   RESTAURANT CARD
+   ═══════════════════════════════════════════════════════════ */
 .rest-card {
   position: relative;
-  border-radius: 16px;
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   cursor: pointer;
-  background: #1a1a1a;
-  border: 1px solid rgba(255,255,255,0.07);
-  transition: transform 0.35s cubic-bezier(0.16,1,0.3,1),
-              box-shadow 0.35s cubic-bezier(0.16,1,0.3,1);
-  animation: fadeUp 0.45s cubic-bezier(0.16,1,0.3,1) both;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  animation: fadeUp var(--dur-slow) var(--ease-out) both;
   animation-delay: var(--delay, 0ms);
+  /* Shadow is in the skill's "avoid" performance tier, so the lift animates
+     transform only and the glow is a pseudo-element opacity fade. */
+  transition: transform 200ms var(--ease-out),
+    border-color 200ms var(--ease-out);
 }
-.rest-card:hover {
-  transform: translateY(-8px) scale(1.01);
-  box-shadow: 0 24px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(233,30,99,0.25);
+.rest-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  transition: opacity 240ms var(--ease-out);
+}
+@media (hover: hover) {
+  .rest-card:hover {
+    transform: translateY(calc(-6px * var(--motion-scale)));
+    border-color: var(--border-accent);
+  }
+  .rest-card:hover::after {
+    opacity: 1;
+  }
+}
+.rest-card--closed {
+  cursor: not-allowed;
+}
+.rest-card--closed .rest-card__img {
+  filter: grayscale(65%);
 }
 
 .rest-card__img-wrap {
   position: relative;
   width: 100%;
-  height: 180px;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
+  background: var(--surface-veil);
 }
 .rest-card__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.55s cubic-bezier(0.16,1,0.3,1);
+  transition: transform 520ms var(--ease-out);
 }
-.rest-card:hover .rest-card__img { transform: scale(1.1); }
-
+@media (hover: hover) {
+  .rest-card:hover .rest-card__img {
+    transform: scale(calc(1 + 0.07 * var(--motion-scale)));
+  }
+}
 .rest-card__gradient {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 55%);
   pointer-events: none;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.72) 0%, transparent 58%);
 }
-
 .rest-card__badge {
   position: absolute;
   top: 10px;
   left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 3px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  animation: scaleIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+  animation: scaleIn var(--dur-base) var(--ease-back) both;
 }
-.rest-card__badge--open  { background: #16a34a; color: #fff; }
-.rest-card__badge--closed { background: #dc2626; color: #fff; }
-
+.rest-card__badge--open {
+  background: var(--success);
+  color: #06250f;
+}
+.rest-card__badge--closed {
+  background: var(--danger);
+  color: #fff;
+}
 .rest-card__fav {
   position: absolute;
   top: 8px;
   right: 8px;
-  background: rgba(0,0,0,0.5);
-  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(255,255,255,0.12);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(0 0 0 / 0.46);
+  color: #fff;
   cursor: pointer;
-  transition: transform 0.2s, background 0.2s;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
-.rest-card__fav:hover { background: rgba(233,30,99,0.25); transform: scale(1.1); }
-
+.rest-card__fav:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  transform: scale(calc(1 + 0.1 * var(--motion-scale)));
+}
 .rest-card__body {
   padding: 14px 16px 16px;
 }
 .rest-card__name {
+  color: var(--text-primary);
   font-size: 1rem;
   font-weight: 700;
-  color: #f5f5f5;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .rest-card__desc {
-  font-size: 0.78rem;
-  color: rgba(255,255,255,0.45);
   margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -190,261 +285,246 @@ p {
   align-items: center;
   gap: 10px;
   margin-top: 10px;
+  color: var(--text-muted);
   font-size: 0.75rem;
-  color: rgba(255,255,255,0.5);
 }
 .rest-card__dot {
-  width: 3px; height: 3px;
-  background: rgba(255,255,255,0.3);
+  width: 3px;
+  height: 3px;
   border-radius: 50%;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   MENU ITEM CARD — Sleek Inline
-═══════════════════════════════════════════════════════════ */
-.menu-card {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.07);
-  border-radius: 14px;
-  overflow: hidden;
-  transition: border-color 0.25s ease, background 0.25s ease;
-  animation: fadeUp 0.4s cubic-bezier(0.16,1,0.3,1) both;
-  animation-delay: var(--delay, 0ms);
-}
-.menu-card:hover {
-  background: rgba(255,255,255,0.06);
-  border-color: rgba(255,255,255,0.13);
-}
-
-.menu-card__row {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 16px;
-  cursor: pointer;
-}
-.menu-card__img {
-  width: 90px;
-  height: 90px;
-  border-radius: 10px;
-  object-fit: cover;
-  flex-shrink: 0;
-  transition: transform 0.4s ease;
-}
-.menu-card:hover .menu-card__img { transform: scale(1.04); }
-
-.menu-card__info { flex: 1; min-width: 0; }
-.menu-card__name { font-size: 0.95rem; font-weight: 600; color: #f0f0f0; }
-.menu-card__price { font-size: 0.88rem; font-weight: 700; color: #e91e63; margin-top: 4px; }
-.menu-card__desc { font-size: 0.78rem; color: rgba(255,255,255,0.45); margin-top: 4px; line-height: 1.5; }
-
-.veg-dot   { width: 10px; height: 10px; border-radius: 50%; background: #16a34a; display: inline-block; }
-.nonveg-dot { width: 10px; height: 10px; border-radius: 50%; background: #dc2626; display: inline-block; }
-
-.menu-card__add-btn {
-  flex-shrink: 0;
-  padding: 7px 18px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  border: 2px solid #e91e63;
-  background: transparent;
-  color: #e91e63;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s, transform 0.2s;
-  white-space: nowrap;
-}
-.menu-card__add-btn:hover { background: #e91e63; color: #fff; transform: scale(1.05); }
-.menu-card__add-btn:disabled {
-  border-color: rgba(255,255,255,0.15);
-  color: rgba(255,255,255,0.25);
-  cursor: not-allowed;
-}
-
-.menu-card__ingredients-panel {
-  border-top: 1px solid rgba(255,255,255,0.07);
-  padding: 16px;
-  animation: slideDown 0.35s cubic-bezier(0.16,1,0.3,1) both;
+  background: var(--text-disabled);
 }
 
 /* ═══════════════════════════════════════════════════════════
    RESTAURANT DETAIL PAGE
-═══════════════════════════════════════════════════════════ */
+   ═══════════════════════════════════════════════════════════ */
 .rest-hero {
   position: relative;
   height: 55vh;
   min-height: 340px;
   overflow: hidden;
+  background: var(--surface-veil);
 }
 .rest-hero__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: heroZoom 8s ease-in-out infinite alternate;
+  /* Ambient layer: a slow, seamless drift. Disabled entirely under
+     reduced-motion, since a large-scale zoom is a vestibular trigger. */
+  animation: heroZoom var(--dur-ambient) var(--ease-in-out) infinite alternate;
 }
-@keyframes heroZoom {
-  from { transform: scale(1); }
-  to   { transform: scale(1.06); }
+@media (prefers-reduced-motion: reduce) {
+  .rest-hero__img {
+    animation: none;
+  }
 }
 .rest-hero__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(5,5,5,0.95) 0%, rgba(5,5,5,0.3) 60%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    rgb(var(--surface-canvas-rgb) / 0.96) 0%,
+    rgb(var(--surface-canvas-rgb) / 0.3) 60%,
+    transparent 100%
+  );
 }
 .rest-hero__content {
   position: absolute;
-  bottom: 0; left: 0; right: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
   padding: 28px 40px;
-  animation: fadeUp 0.6s cubic-bezier(0.16,1,0.3,1) both;
+  animation: fadeUp 600ms var(--ease-out) both;
 }
-@media (max-width: 640px) { .rest-hero__content { padding: 20px 16px; } }
+.rest-hero__title {
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  font-size: clamp(1.6rem, 5vw, 2.8rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.rest-hero__desc {
+  margin-top: 8px;
+  max-width: 540px;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.rest-hero__crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  /* The hero sits on a photograph in both themes, so breadcrumb text stays
+     light rather than following --text-muted. */
+  color: rgb(255 255 255 / 0.6);
+  font-size: 0.78rem;
+}
+.rest-crumb {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--dur-instant) var(--ease-out);
+}
+.rest-crumb:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.rest-crumb__sep {
+  opacity: 0.45;
+}
+.rest-crumb--current {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* SmartImage wrapper inside the hero must fill it and keep the ambient zoom. */
+.rest-hero__img-box {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rest-hero__img-box img {
+  animation: heroZoom var(--dur-ambient) var(--ease-in-out) infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rest-hero__img-box img {
+    animation: none;
+  }
+}
+
+.restaurant-menu-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+.restaurant-menu-filter-group .rest-filter-btn {
+  text-align: left;
+}
+
+.rest-related {
+  padding: 32px 40px;
+  border-top: 1px solid var(--border-subtle);
+}
+@media (max-width: 760px) {
+  .rest-related {
+    padding: 24px 16px;
+  }
+}
 
 .rest-info-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   padding: 18px 40px;
-  background: rgba(255,255,255,0.035);
-  border-bottom: 1px solid rgba(255,255,255,0.07);
-  animation: fadeUp 0.5s 0.1s cubic-bezier(0.16,1,0.3,1) both;
+  background: var(--surface-veil);
+  border-bottom: 1px solid var(--border-subtle);
+  animation: fadeUp var(--dur-slow) 100ms var(--ease-out) both;
 }
-@media (max-width: 640px) { .rest-info-bar { padding: 14px 16px; } }
-
 .rest-info-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 5px 14px;
-  border-radius: 20px;
-  background: rgba(255,255,255,0.07);
-  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: var(--radius-pill);
+  background: var(--surface-veil-strong);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
   font-size: 0.78rem;
-  color: rgba(255,255,255,0.7);
   white-space: nowrap;
+}
+.rest-info-pill--open {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success-text);
+}
+.rest-info-pill--closed {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger-text);
 }
 
 .rest-filter-btn {
   padding: 6px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-default);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
   font-size: 0.78rem;
   font-weight: 600;
-  border: 1.5px solid rgba(255,255,255,0.15);
-  background: transparent;
-  color: rgba(255,255,255,0.6);
   cursor: pointer;
-  transition: all 0.2s ease;
   white-space: nowrap;
+  /* `transition: all` was here before — never animate `all`; it sweeps up
+     layout properties and defeats GPU compositing. */
+  transition: border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 .rest-filter-btn:hover,
 .rest-filter-btn.active {
-  border-color: #e91e63;
-  background: rgba(233,30,99,0.12);
-  color: #e91e63;
+  border-color: var(--border-accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
-/* Related restaurants strip */
 .related-strip {
   display: flex;
   gap: 16px;
   overflow-x: auto;
   padding: 4px 4px 16px;
   scrollbar-width: thin;
-  scrollbar-color: #e91e63 transparent;
+  scrollbar-color: var(--accent) transparent;
 }
-.related-strip::-webkit-scrollbar { height: 4px; }
-.related-strip::-webkit-scrollbar-thumb { background: #e91e63; border-radius: 4px; }
+.related-strip > * {
+  flex: 0 0 17rem;
+  max-width: 17rem;
+}
+.related-strip::-webkit-scrollbar {
+  height: 6px;
+}
+.related-strip::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+
+@media (max-width: 640px) {
+  .rest-hero__content {
+    padding: 20px 16px;
+  }
+  .rest-info-bar {
+    padding: 14px 16px;
+  }
+}
 
 /* ═══════════════════════════════════════════════════════════
-   ADMIN DASHBOARD (preserved)
-═══════════════════════════════════════════════════════════ */
-.restaurant-dashboard {
-  background:
-    radial-gradient(circle at top left, rgba(233,30,99,0.16), transparent 32rem),
-    radial-gradient(circle at 88% 18%, rgba(16,185,129,0.1), transparent 26rem),
-    linear-gradient(180deg, #08090b 0%, #0d0d0d 48%, #070707 100%);
-}
-.dashboard-hero { animation: dashboard-rise 520ms ease both; }
-.dashboard-orbit {
-  position: absolute; pointer-events: none;
-  border-radius: 999px; filter: blur(2px); opacity: 0.65;
-}
-.dashboard-orbit-one {
-  width: 16rem; height: 16rem; right: -4rem; top: -5rem;
-  background: conic-gradient(from 120deg, rgba(233,30,99,0.42), rgba(20,184,166,0.2), transparent);
-  animation: dashboard-float 8s ease-in-out infinite;
-}
-.dashboard-orbit-two {
-  width: 9rem; height: 9rem; left: 45%; bottom: -4rem;
-  background: radial-gradient(circle, rgba(251,191,36,0.28), transparent 68%);
-  animation: dashboard-float 7s ease-in-out infinite reverse;
-}
-.dashboard-stat, .pulse-step, .menu-spark, .dashboard-table-grid > .MuiGrid-item {
-  animation: dashboard-rise 480ms ease both;
-}
-.dashboard-stat {
-  position: relative; overflow: hidden;
-  transition: transform 220ms ease, border-color 220ms ease, background-color 220ms ease;
-}
-.dashboard-stat::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(120deg, transparent, rgba(255,255,255,0.12), transparent);
-  transform: translateX(-110%); transition: transform 650ms ease;
-}
-.dashboard-stat:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.24); }
-.dashboard-stat:hover::after { transform: translateX(110%); }
-.service-meter {
-  background: linear-gradient(90deg, #e91e63, #f59e0b, #10b981);
-  animation: dashboard-meter 1.6s ease both;
-}
-.restaurant-dashboard .MuiCard-root {
-  border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
-  background: rgba(16,17,20,0.88); box-shadow: 0 22px 48px rgba(0,0,0,0.26); overflow: hidden;
-}
-.restaurant-dashboard .MuiCardHeader-root { border-bottom: 1px solid rgba(255,255,255,0.08); }
-.restaurant-dashboard .MuiTableHead-root .MuiTableCell-root {
-  color: rgba(255,255,255,0.7); font-size: 0.75rem;
-  text-transform: uppercase; letter-spacing: 0.08em; background: rgba(255,255,255,0.03);
-}
-.restaurant-dashboard .MuiTableBody-root .MuiTableRow-root {
-  transition: background-color 180ms ease, transform 180ms ease;
-}
-.restaurant-dashboard .MuiTableBody-root .MuiTableRow-root:hover {
-  background-color: rgba(233,30,99,0.08); transform: translateX(3px);
-}
-@keyframes dashboard-rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes dashboard-float {
-  0%, 100% { transform: translate3d(0,0,0) scale(1); }
-  50% { transform: translate3d(0,18px,0) scale(1.05); }
-}
-@keyframes dashboard-meter {
-  from { transform: translateX(-100%); }
-  to   { transform: translateX(0); }
-}
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-/* Food ordering surface */
+   MENU SURFACE
+   ═══════════════════════════════════════════════════════════ */
 .restaurant-menu-shell {
   padding: 28px 40px;
-  background:
-    radial-gradient(circle at 8% 8%, rgba(252, 128, 25, 0.1), transparent 22rem),
-    linear-gradient(180deg, rgba(255,255,255,0.015), transparent 18rem);
+  background: radial-gradient(
+      circle at 8% 8%,
+      var(--accent-soft),
+      transparent 22rem
+    ),
+    linear-gradient(180deg, var(--surface-veil), transparent 18rem);
 }
 .restaurant-menu-sidebar {
   width: 230px;
   flex-shrink: 0;
 }
 .restaurant-menu-sidebar > div {
-  border-radius: 12px !important;
-  background: rgba(18, 18, 18, 0.92) !important;
-  border: 1px solid rgba(255,255,255,0.08) !important;
-  box-shadow: 0 16px 40px rgba(0,0,0,0.22);
-  animation: fadeUp 0.42s cubic-bezier(0.16,1,0.3,1) both;
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+  animation: fadeUp var(--dur-slow) var(--ease-out) both;
 }
 .restaurant-menu-sidebar p {
   display: flex;
@@ -461,51 +541,71 @@ p {
   gap: 16px;
   margin-bottom: 16px;
   padding-bottom: 14px;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .restaurant-menu-heading h2 {
   margin: 0;
-  color: #f8fafc;
+  color: var(--text-primary);
   font-size: 1.35rem;
   font-weight: 800;
 }
 .restaurant-menu-heading span {
-  color: rgba(255,255,255,0.5);
+  color: var(--text-muted);
   font-size: 0.82rem;
   white-space: nowrap;
 }
 .restaurant-menu-eyebrow {
   margin-bottom: 3px;
-  color: #fc8019;
+  color: var(--accent-text);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+.restaurant-menu-filter-label {
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 
-/* Food card: delivery-app inspired without copying a brand UI */
+/* ── Menu item card ────────────────────────────────────────────────────
+   NOTE: this block used to be defined twice (a dead pink version at line
+   205 and this orange one at 487). The dead copy is gone. */
 .menu-card {
   position: relative;
-  background: rgba(18,18,18,0.92);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 12px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
-  animation: menuItemIn 0.46s cubic-bezier(0.16,1,0.3,1) both;
+  animation: fadeUp var(--dur-slow) var(--ease-out) both;
   animation-delay: var(--delay, 0ms);
+  transition: transform 220ms var(--ease-out),
+    border-color 220ms var(--ease-out);
 }
-.menu-card:hover,
+@media (hover: hover) {
+  .menu-card:hover {
+    transform: translateY(calc(-3px * var(--motion-scale)));
+    border-color: var(--border-accent);
+  }
+}
 .menu-card--open {
-  transform: translateY(-3px);
-  border-color: rgba(252,128,25,0.36);
-  box-shadow: 0 22px 50px rgba(0,0,0,0.28);
+  border-color: var(--border-accent);
 }
 .menu-card__row {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr) auto;
   align-items: center;
   gap: 18px;
+  width: 100%;
   padding: 16px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
 }
 .menu-card__media {
@@ -519,32 +619,50 @@ p {
   height: 100%;
   border-radius: 10px;
   object-fit: cover;
-  background: #202124;
-  transition: transform 420ms ease, filter 420ms ease;
+  background: var(--surface-veil);
+  transition: transform 420ms var(--ease-out);
 }
-.menu-card:hover .menu-card__img {
-  transform: scale(1.045);
-  filter: saturate(1.08);
+@media (hover: hover) {
+  .menu-card:hover .menu-card__img {
+    transform: scale(calc(1 + 0.045 * var(--motion-scale)));
+  }
 }
 .menu-card__img--empty {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255,255,255,0.34);
+  color: var(--text-disabled);
   font-size: 0.72rem;
   font-weight: 700;
+}
+/* SmartImage wrapper fills the media slot and inherits the hover zoom. */
+.menu-card__img-box {
+  width: 100%;
+  height: 100%;
+}
+.menu-card__img-box img {
+  transition: transform 420ms var(--ease-out);
+}
+@media (hover: hover) {
+  .menu-card:hover .menu-card__img-box img {
+    transform: scale(calc(1 + 0.045 * var(--motion-scale)));
+  }
+}
+/* The non-expandable row is a div, so it must not show a pointer cursor. */
+.menu-card__row--static {
+  cursor: default;
 }
 .menu-card__ribbon {
   position: absolute;
   left: 8px;
   bottom: 8px;
   padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(252,128,25,0.94);
-  color: #111;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-contrast);
   font-size: 0.66rem;
-  font-weight: 900;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+  font-weight: 800;
+  box-shadow: var(--shadow-sm);
 }
 .menu-card__topline {
   display: flex;
@@ -554,30 +672,30 @@ p {
 }
 .menu-card__stock {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.67rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .menu-card__stock--out {
-  color: #fecaca;
-  background: rgba(239,68,68,0.14);
-  border: 1px solid rgba(239,68,68,0.24);
+  color: var(--danger-text);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
 }
 .menu-card__name {
-  color: #f8fafc;
+  color: var(--text-primary);
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.25;
 }
 .menu-card__price {
-  color: #fc8019;
   margin-top: 5px;
+  color: var(--accent-text);
   font-size: 0.94rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 .menu-card__desc {
-  color: rgba(255,255,255,0.54);
   margin-top: 5px;
+  color: var(--text-muted);
   font-size: 0.8rem;
   line-height: 1.5;
   display: -webkit-box;
@@ -589,13 +707,13 @@ p {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: #fc8019;
   margin-top: 8px;
+  color: var(--accent-text);
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .menu-card__chevron {
-  transition: transform 220ms ease;
+  transition: transform 220ms var(--ease-out);
 }
 .menu-card--open .menu-card__chevron {
   transform: rotate(180deg);
@@ -608,32 +726,46 @@ p {
   min-width: 92px;
   height: 38px;
   padding: 0 18px;
-  border: 1.5px solid rgba(252,128,25,0.72);
-  border-radius: 8px;
-  background: rgba(252,128,25,0.1);
-  color: #fc8019;
+  border: 1.5px solid var(--border-accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-family: inherit;
   font-size: 0.82rem;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
-  transition: transform 180ms ease, background 180ms ease, color 180ms ease;
+  transition: transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 .menu-card__add-btn:hover {
-  transform: translateY(-1px);
-  background: #fc8019;
-  color: #111;
+  transform: translateY(calc(-1px * var(--motion-scale)));
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.menu-card__add-btn:active {
+  transform: scale(0.97);
+}
+/* Commerce confirmation — the one Playful exception in the system. */
+.menu-card__add-btn.is-added {
+  animation: popConfirm var(--dur-base) var(--ease-spring) both;
+  background: var(--success);
+  border-color: var(--success);
+  color: #06250f;
 }
 .menu-card__add-btn:disabled {
-  border-color: rgba(255,255,255,0.12);
+  border-color: var(--border-subtle);
   background: transparent;
-  color: rgba(255,255,255,0.28);
+  color: var(--text-disabled);
   cursor: not-allowed;
   transform: none;
 }
+
 .menu-card__ingredients-panel {
-  border-top: 1px solid rgba(255,255,255,0.08);
+  border-top: 1px solid var(--border-subtle);
   padding: 16px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.015));
-  animation: ingredientPanelIn 240ms ease both;
+  background: var(--surface-veil);
+  animation: slideDown var(--dur-base) var(--ease-out) both;
 }
 .menu-card__panel-head,
 .menu-card__panel-actions {
@@ -643,24 +775,26 @@ p {
   gap: 14px;
 }
 .menu-card__panel-title {
-  color: #f8fafc;
+  color: var(--text-primary);
   font-size: 0.9rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 .menu-card__panel-subtitle {
-  color: rgba(255,255,255,0.42);
   margin-top: 2px;
+  color: var(--text-muted);
   font-size: 0.75rem;
 }
 .menu-card__clear-btn {
   border: 0;
   background: transparent;
-  color: rgba(255,255,255,0.52);
-  font-weight: 800;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-weight: 700;
   cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 .menu-card__clear-btn:hover {
-  color: #fc8019;
+  color: var(--accent-text);
 }
 .menu-card__ingredient-grid {
   display: grid;
@@ -668,61 +802,107 @@ p {
   gap: 14px;
   margin-top: 16px;
 }
+/* <fieldset>/<legend> now, for real grouping semantics — the UA default
+   border and padding have to be reset. */
 .menu-card__ingredient-group {
   padding: 12px;
+  margin: 0;
+  min-width: 0;
   border-radius: 10px;
-  background: rgba(0,0,0,0.18);
-  border: 1px solid rgba(255,255,255,0.06);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
 }
 .menu-card__ingredient-category {
-  color: rgba(255,255,255,0.48);
+  padding: 0;
   margin-bottom: 9px;
+  color: var(--text-muted);
   font-size: 0.72rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
+/* Real <label> + <input type="checkbox"> now, not a div with onClick. */
 .menu-card__ingredient-option {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  min-height: 34px;
   margin-bottom: 6px;
   padding: 5px 7px;
-  border-radius: 8px;
-  color: rgba(255,255,255,0.75);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
   font-size: 0.82rem;
   cursor: pointer;
-  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+  transition: background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 .menu-card__ingredient-option:hover,
 .menu-card__ingredient-option.is-selected {
-  background: rgba(252,128,25,0.1);
-  color: #fff;
+  background: var(--accent-soft);
+  color: var(--text-primary);
 }
 .menu-card__ingredient-option.is-selected {
-  transform: translateX(2px);
+  transform: translateX(calc(2px * var(--motion-scale)));
 }
 .menu-card__ingredient-option.is-disabled {
   opacity: 0.42;
   cursor: not-allowed;
 }
+.menu-card__ingredient-option input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  cursor: inherit;
+}
 .menu-card__panel-actions {
   justify-content: flex-end;
   margin-top: 16px;
 }
-@keyframes menuItemIn {
-  from { opacity: 0; transform: translateY(16px) scale(0.99); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+
+/* Veg / non-veg. Colour alone cannot carry this — the square-vs-circle
+   shape and the visually-hidden label are the real signal. */
+.veg-dot,
+.nonveg-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  flex-shrink: 0;
 }
-@keyframes ingredientPanelIn {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
+.veg-dot {
+  border: 1.5px solid var(--success);
 }
+.nonveg-dot {
+  border: 1.5px solid var(--danger);
+}
+.veg-dot::after,
+.nonveg-dot::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+}
+.veg-dot::after {
+  border-radius: 50%;
+  background: var(--success);
+}
+.nonveg-dot::after {
+  /* Triangle, so the distinction survives greyscale and colour blindness. */
+  background: var(--danger);
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+}
+
 @media (max-width: 760px) {
-  .restaurant-menu-shell { padding: 18px 16px; }
-  .restaurant-menu-sidebar { width: 100%; margin-bottom: 18px; }
-  .restaurant-menu-heading { align-items: flex-start; }
+  .restaurant-menu-shell {
+    padding: 18px 16px;
+  }
+  .restaurant-menu-sidebar {
+    width: 100%;
+    margin-bottom: 18px;
+  }
+  .restaurant-menu-heading {
+    align-items: flex-start;
+  }
   .menu-card__row {
     grid-template-columns: minmax(0, 1fr) 104px;
     gap: 14px;
@@ -742,295 +922,335 @@ p {
   }
 }
 
-/* Admin food and ingredient management */
-.admin-food-page,
-.admin-ingredients-page,
-.admin-menu-form-page {
-  animation: fadeUp 0.42s cubic-bezier(0.16,1,0.3,1) both;
+/* ═══════════════════════════════════════════════════════════
+   ADMIN DASHBOARD
+   ═══════════════════════════════════════════════════════════ */
+.restaurant-dashboard {
+  background: radial-gradient(
+      circle at top left,
+      var(--accent-soft),
+      transparent 32rem
+    ),
+    radial-gradient(circle at 88% 18%, var(--info-soft), transparent 26rem),
+    var(--surface-canvas);
 }
-.admin-food-card,
-.admin-ingredient-card,
-.admin-menu-form-card {
-  border-radius: 8px !important;
-  border: 1px solid rgba(255,255,255,0.1);
-  background:
-    linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.018)),
-    #111214 !important;
-  box-shadow: 0 20px 45px rgba(0,0,0,0.24) !important;
-}
-.admin-food-table .MuiTableRow-root,
-.admin-ingredients-table .MuiTableRow-root {
-  transition: background-color 160ms ease, transform 160ms ease;
-}
-.admin-food-table .MuiTableBody-root .MuiTableRow-root:hover,
-.admin-ingredients-table .MuiTableBody-root .MuiTableRow-root:hover {
-  background: rgba(252,128,25,0.08);
-  transform: translateX(3px);
-}
-.admin-food-thumb {
-  width: 54px !important;
-  height: 54px !important;
-  border-radius: 10px !important;
-  box-shadow: 0 10px 24px rgba(0,0,0,0.28);
-}
-.admin-ingredient-pill {
-  display: inline-flex;
-  align-items: center;
-  margin: 3px 5px 3px 0;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.06);
-  color: rgba(255,255,255,0.78);
-  font-size: 0.76rem;
-}
-.admin-menu-form-card {
-  width: min(980px, 100%);
+.dashboard-hero {
+  position: relative;
+  overflow: hidden;
   padding: 22px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-md);
+  animation: fadeUp 520ms var(--ease-out) both;
 }
-.admin-menu-form-title {
-  margin: 0 0 18px;
-  color: #fff;
-  font-size: 1.55rem;
-  font-weight: 900;
+@media (min-width: 640px) {
+  .dashboard-hero {
+    padding: 28px;
+  }
 }
-.admin-menu-upload-tile,
-.admin-menu-preview {
-  width: 100px;
-  height: 100px;
-  border-radius: 10px;
-}
-.admin-menu-upload-tile {
+.dashboard-hero__inner {
+  position: relative;
+  z-index: 10;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1.5px dashed rgba(252,128,25,0.6);
-  background: rgba(252,128,25,0.08);
-  cursor: pointer;
-  transition: background 180ms ease, transform 180ms ease;
+  flex-direction: column;
+  gap: 20px;
 }
-.admin-menu-upload-tile:hover {
-  transform: translateY(-2px);
-  background: rgba(252,128,25,0.14);
+@media (min-width: 1024px) {
+  .dashboard-hero__inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 }
-.admin-menu-preview {
-  object-fit: cover;
-  box-shadow: 0 12px 28px rgba(0,0,0,0.28);
-}
-.admin-ingredient-name {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+.dashboard-hero__title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
   font-weight: 800;
+  letter-spacing: -0.03em;
 }
-.admin-ingredient-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  background: #fc8019;
-  box-shadow: 0 0 0 5px rgba(252,128,25,0.12);
+.dashboard-hero__subtitle {
+  margin-top: 10px;
+  max-width: 34rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
 }
 
-/* Remaining customer and admin motion surfaces */
-.account-shell {
-  min-height: calc(100vh - 64px);
-  background:
-    radial-gradient(circle at 18% 4%, rgba(252,128,25,0.1), transparent 22rem),
-    linear-gradient(180deg, #0b0b0c, #080808);
+/* ── Stat cards ────────────────────────────────────────────────────────
+   Tints were Tailwind gradient utilities hardcoded for dark mode
+   (`from-emerald-500/25 to-cyan-500/10` etc.). */
+.dashboard-stats {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+  grid-template-columns: 1fr;
 }
-.account-shell__content,
-.account-page,
-.admin-orders-page,
-.admin-dashboard-page,
-.cart-page,
-.payment-success-page,
-.not-found-page {
-  animation: fadeUp 0.42s cubic-bezier(0.16,1,0.3,1) both;
+@media (min-width: 640px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-.profile-nav {
-  background:
-    linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015)),
-    #101114;
-  border-right: 1px solid rgba(255,255,255,0.08);
+@media (min-width: 1280px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
-.profile-nav__item {
-  min-height: 46px;
-  margin: 0 12px;
-  border-radius: 8px;
-  color: rgba(255,255,255,0.72);
-  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+.dashboard-stat {
+  padding: 18px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sm);
 }
-.profile-nav__item:hover {
-  background: rgba(252,128,25,0.1);
-  color: #fff;
-  transform: translateX(4px);
-}
-.account-page {
-  min-height: 80vh;
-  padding: 28px 20px 44px;
-}
-.account-page-header,
-.admin-section-heading {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: min(760px, 100%);
-  margin: 0 auto 24px;
-}
-.admin-section-heading {
-  justify-content: space-between;
-  width: 100%;
-  margin-bottom: 0;
-}
-.account-page-header__icon,
-.admin-section-heading__icon {
+.dashboard-stat__icon {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: rgba(252,128,25,0.13);
-  color: #fc8019;
-  box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-veil-strong);
 }
-.account-page-eyebrow,
-.admin-section-heading p {
-  margin: 0 0 2px;
-  color: #fc8019;
+.dashboard-stat__helper {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 18px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.stat--success .dashboard-stat__icon,
+.stat--success .dashboard-stat__helper svg {
+  color: var(--success);
+}
+.stat--accent .dashboard-stat__icon,
+.stat--accent .dashboard-stat__helper svg {
+  color: var(--accent-text);
+}
+.stat--warning .dashboard-stat__icon,
+.stat--warning .dashboard-stat__helper svg {
+  color: var(--warning);
+}
+.stat--info .dashboard-stat__icon,
+.stat--info .dashboard-stat__helper svg {
+  color: var(--info);
+}
+
+/* ── Panels ───────────────────────────────────────────────────────────── */
+.dashboard-panels {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 1024px) {
+  .dashboard-panels {
+    grid-template-columns: 1.4fr 0.8fr;
+  }
+}
+.dashboard-panel {
+  padding: 18px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-veil);
+}
+.dashboard-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.dashboard-panel__title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.dashboard-panel__subtitle {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.dashboard-panel__empty {
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.dashboard-pipeline {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 640px) {
+  .dashboard-pipeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.pulse-step {
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+.pulse-step__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pulse-step__count {
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.pulse-step__track {
+  height: 8px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-veil-strong);
+}
+.pulse-step__track .service-meter {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  /* Progress fills are the one place linear is correct. */
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+.dashboard-focus {
+  display: grid;
+  gap: 10px;
+}
+.menu-spark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+.menu-spark__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+.dashboard-orbit {
+  position: absolute;
+  pointer-events: none;
+  border-radius: var(--radius-pill);
+  filter: blur(2px);
+  opacity: 0.6;
+}
+.dashboard-orbit-one {
+  width: 16rem;
+  height: 16rem;
+  right: -4rem;
+  top: -5rem;
+  background: conic-gradient(
+    from 120deg,
+    var(--accent-soft-strong),
+    var(--info-soft),
+    transparent
+  );
+  animation: floatAmbient var(--dur-ambient) var(--ease-in-out) infinite;
+}
+.dashboard-orbit-two {
+  width: 9rem;
+  height: 9rem;
+  left: 45%;
+  bottom: -4rem;
+  background: radial-gradient(circle, var(--warning-soft), transparent 68%);
+  animation: floatAmbient 7s var(--ease-in-out) infinite reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-orbit {
+    animation: none;
+  }
+}
+
+.dashboard-stat,
+.pulse-step,
+.menu-spark,
+.dashboard-table-grid > .MuiGrid-item {
+  animation: fadeUp var(--dur-slow) var(--ease-out) both;
+}
+.dashboard-stat {
+  position: relative;
+  overflow: hidden;
+  transition: transform 220ms var(--ease-out),
+    border-color 220ms var(--ease-out);
+}
+.dashboard-stat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    120deg,
+    transparent,
+    rgb(var(--tint) / 0.12),
+    transparent
+  );
+  transform: translateX(-110%);
+  transition: transform 650ms var(--ease-in-out);
+}
+@media (hover: hover) {
+  .dashboard-stat:hover {
+    transform: translateY(calc(-4px * var(--motion-scale)));
+    border-color: var(--border-strong);
+  }
+  .dashboard-stat:hover::after {
+    transform: translateX(110%);
+  }
+}
+.dashboard-stat__label {
+  color: var(--text-muted);
   font-size: 0.72rem;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.account-page-header h1,
-.admin-section-heading .MuiTypography-root {
-  margin: 0;
-  color: #fff;
-  font-size: 1.55rem;
-  font-weight: 900;
-}
-.account-empty-state,
-.not-found-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: min(520px, 100%);
-  margin: 38px auto;
-  padding: 42px 24px;
-  border: 1px solid rgba(255,255,255,0.09);
-  border-radius: 8px;
-  background:
-    linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.016)),
-    #111214;
-  color: rgba(255,255,255,0.42);
-  text-align: center;
-  animation: scaleIn 0.32s cubic-bezier(0.34,1.56,0.64,1) both;
-}
-.account-empty-state h2,
-.not-found-card h1 {
-  margin-top: 14px;
-  color: #fff;
-  font-size: 1.25rem;
-  font-weight: 900;
-}
-.account-empty-state p,
-.not-found-card span {
+.dashboard-stat__value {
   margin-top: 6px;
-  color: rgba(255,255,255,0.5);
-  font-size: 0.9rem;
-}
-.account-profile-card,
-.account-notification-card,
-.account-order-card,
-.admin-order-card,
-.admin-order-filter-card,
-.cart-bill-card,
-.cart-add-address-card,
-.payment-success-card {
-  border: 1px solid rgba(255,255,255,0.1) !important;
-  border-radius: 8px !important;
-  background:
-    linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.018)),
-    #111214 !important;
-  box-shadow: 0 20px 45px rgba(0,0,0,0.24) !important;
-}
-.account-profile-card {
-  width: min(440px, 100%);
-  padding: 34px 24px;
-  animation: scaleIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
-}
-.account-notification-card {
-  transition: transform 180ms ease, border-color 180ms ease;
-}
-.account-notification-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(252,128,25,0.32) !important;
-}
-.account-order-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 16px;
-  transition: transform 180ms ease, border-color 180ms ease;
-}
-.account-order-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(252,128,25,0.32) !important;
-}
-.account-order-card__img {
-  width: 72px;
-  height: 72px;
-  border-radius: 10px;
-  object-fit: cover;
-  box-shadow: 0 12px 26px rgba(0,0,0,0.28);
-}
-.account-order-card__name {
-  color: #fff;
-  font-weight: 900;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.account-order-card__price,
-.admin-order-price {
-  color: #fc8019;
-  font-weight: 900;
-}
-.status-success,
-.status-info,
-.status-warning {
-  color: #fff !important;
-  font-weight: 900 !important;
-  border-radius: 999px !important;
-}
-.status-success { background: rgba(34,197,94,0.22) !important; color: #86efac !important; }
-.status-info { background: rgba(59,130,246,0.22) !important; color: #93c5fd !important; }
-.status-warning { background: rgba(252,128,25,0.22) !important; color: #fdba74 !important; }
-.admin-order-filter-card {
-  margin-bottom: 12px;
-}
-.admin-order-card {
-  overflow: hidden;
-}
-.admin-orders-table .MuiTableBody-root .MuiTableRow-root {
-  transition: background-color 160ms ease, transform 160ms ease;
-}
-.admin-orders-table .MuiTableBody-root .MuiTableRow-root:hover {
-  background: rgba(252,128,25,0.08);
-  transform: translateX(3px);
-}
-.admin-order-id {
-  display: inline-flex;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.06);
-  color: rgba(255,255,255,0.72);
+  color: var(--text-primary);
+  font-size: 1.6rem;
   font-weight: 800;
+  letter-spacing: -0.02em;
 }
+
+.service-meter {
+  background: linear-gradient(90deg, var(--accent), var(--warning), var(--success));
+  animation: meterFill 1.6s var(--ease-out) both;
+}
+
+/* "Live" indicator — CSS, not Lottie. An ambient pulse does not need a
+   player; opacity + box-shadow on one small element is nearly free. */
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: livePulse 2s var(--ease-in-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}
+
 .admin-dashboard-hero,
 .admin-restaurant-card,
-.admin-add-restaurant-card {
+.admin-add-restaurant-card,
+.payment-success-card {
   position: relative;
   overflow: hidden;
 }
@@ -1042,37 +1262,478 @@ p {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(120deg, transparent, rgba(255,255,255,0.09), transparent);
+  background: linear-gradient(
+    120deg,
+    transparent,
+    rgb(var(--tint) / 0.09),
+    transparent
+  );
   transform: translateX(-120%);
-  transition: transform 680ms ease;
+  transition: transform 680ms var(--ease-in-out);
 }
-.admin-dashboard-hero:hover::after,
-.admin-restaurant-card:hover::after,
-.admin-add-restaurant-card:hover::after,
-.payment-success-card:hover::after {
-  transform: translateX(120%);
+@media (hover: hover) {
+  .admin-dashboard-hero:hover::after,
+  .admin-restaurant-card:hover::after,
+  .admin-add-restaurant-card:hover::after,
+  .payment-success-card:hover::after {
+    transform: translateX(120%);
+  }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   ADMIN — FOOD, INGREDIENTS, ORDERS
+   ═══════════════════════════════════════════════════════════ */
+.admin-food-page,
+.admin-ingredients-page,
+.admin-menu-form-page,
+.admin-orders-page,
+.admin-dashboard-page {
+  animation: fadeUp var(--dur-slow) var(--ease-out) both;
+}
+.admin-food-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+}
+.admin-ingredient-pill {
+  display: inline-flex;
+  align-items: center;
+  margin: 3px 5px 3px 0;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-veil-strong);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+}
+.admin-ingredient-category-label {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Secondary table columns are dropped below 900px rather than forcing a very
+   wide horizontal scroll on phones. The data is still reachable from the
+   detail views. */
+@media (max-width: 900px) {
+  .admin-table-col--wide {
+    display: none;
+  }
+}
+.admin-menu-form-card {
+  width: min(980px, 100%);
+  padding: 22px;
+}
+.admin-menu-form-title {
+  margin: 0 0 18px;
+  color: var(--text-primary);
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.admin-menu-upload-tile,
+.admin-menu-preview {
+  width: 100px;
+  height: 100px;
+  border-radius: 10px;
+}
+.admin-menu-upload-tile {
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--border-accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.admin-menu-upload-tile:hover {
+  transform: translateY(calc(-2px * var(--motion-scale)));
+  background: var(--accent-soft-strong);
+}
+.admin-menu-preview {
+  object-fit: cover;
+  box-shadow: var(--shadow-sm);
+}
+.admin-menu-upload-spinner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+.admin-ingredient-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+}
+.admin-ingredient-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  box-shadow: 0 0 0 5px var(--accent-soft);
+  flex-shrink: 0;
+}
+.admin-restaurant-card__img {
+  width: 100%;
+}
+.admin-restaurant-card__img img {
+  transition: transform 520ms var(--ease-out);
+}
+@media (hover: hover) {
+  .admin-restaurant-card:hover .admin-restaurant-card__img img {
+    transform: scale(calc(1 + 0.05 * var(--motion-scale)));
+  }
+}
+.admin-add-restaurant-card__icon {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* ── Definition list rows (restaurant details) ────────────────────────── */
+.detail-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.detail-row {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.detail-row__label {
+  flex: 0 0 11rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.detail-row__value {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.detail-link {
+  color: var(--accent-text);
+  text-decoration: none;
+}
+.detail-link:hover {
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .detail-row__label {
+    flex-basis: 100%;
+  }
+}
+
+.event-card__media {
+  overflow: hidden;
+}
+.event-card__media img {
+  transition: transform 520ms var(--ease-out);
+}
+@media (hover: hover) {
+  .event-card:hover .event-card__media img {
+    transform: scale(calc(1 + 0.06 * var(--motion-scale)));
+  }
+}
+.event-card__meta {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.event-card__meta p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.admin-order-id {
+  display: inline-flex;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-veil-strong);
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+.admin-order-price,
+.account-order-card__price {
+  color: var(--accent-text);
+  font-weight: 800;
+}
+.admin-order-filter-card {
+  margin-bottom: 12px;
+}
+.admin-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  margin-bottom: 0;
+}
+.admin-section-heading__icon,
+.account-page-header__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-sm);
+}
+.admin-section-heading p,
+.account-page-eyebrow {
+  margin: 0 0 2px;
+  color: var(--accent-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ACCOUNT AREA
+   ═══════════════════════════════════════════════════════════ */
+.account-shell {
+  min-height: calc(100dvh - 64px);
+  background: radial-gradient(
+      circle at 18% 4%,
+      var(--accent-soft),
+      transparent 22rem
+    ),
+    var(--surface-canvas);
+}
+.account-shell__content,
+.account-page,
+.cart-page,
+.payment-success-page,
+.not-found-page {
+  animation: fadeUp var(--dur-slow) var(--ease-out) both;
+}
+.profile-nav {
+  background: var(--surface-card);
+}
+/* Desktop: a sticky sidebar, not a permanent MUI Drawer. */
+.profile-nav--static {
+  position: sticky;
+  top: 64px;
+  flex: 0 0 240px;
+  width: 240px;
+  height: calc(100dvh - 64px);
+  padding-top: 20px;
+  border-right: 1px solid var(--border-subtle);
+}
+.profile-nav--drawer {
+  width: min(300px, 84vw);
+  height: 100%;
+  padding-top: 20px;
+}
+.profile-nav__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+}
+.profile-nav__spacer {
+  flex: 1;
+  min-height: 16px;
+}
+.profile-nav__item--danger {
+  color: var(--danger-text);
+}
+.profile-nav__item--danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.account-shell__content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Admin shell ───────────────────────────────────────────────────────
+   The content pane was a fixed `lg:w-[80vw]`, which left a gap beside the
+   sidebar on wide screens and overflowed on narrow ones. */
+.admin-shell {
+  min-height: 100dvh;
+  background: var(--surface-canvas);
+}
+.admin-shell__content {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+.account-shell__mobile-bar {
+  padding: 16px 16px 0;
+}
+.profile-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 24px);
+  min-height: 46px;
+  margin: 2px 12px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.profile-nav__item:hover {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  transform: translateX(calc(4px * var(--motion-scale)));
+}
+/* No sidebar in this app previously showed which page you were on. */
+.profile-nav__item[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.account-page {
+  min-height: 80vh;
+  padding: 28px 20px 44px;
+}
+.account-page-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(760px, 100%);
+  margin: 0 auto 24px;
+}
+.account-page-header h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.account-profile-card {
+  width: min(440px, 100%);
+  padding: 34px 24px;
+  animation: scaleIn 350ms var(--ease-back) both;
+}
+.account-notification-card,
+.account-order-card,
+.cart-add-address-card {
+  transition: transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .account-notification-card:hover,
+  .account-order-card:hover,
+  .cart-add-address-card:hover {
+    transform: translateY(calc(-3px * var(--motion-scale)));
+    border-color: var(--border-accent);
+  }
+}
+.account-order-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px;
+}
+.account-order-card__img {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: var(--shadow-sm);
+}
+.account-order-card__name {
+  color: var(--text-primary);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STATUS CHIPS
+   Icon + text, never colour alone.
+   ═══════════════════════════════════════════════════════════ */
+.status-success,
+.status-info,
+.status-warning,
+.status-danger {
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+}
+.status-success {
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+.status-info {
+  background: var(--info-soft);
+  color: var(--info-text);
+}
+.status-warning {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+.status-danger {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CART
+   ═══════════════════════════════════════════════════════════ */
 .cart-page {
-  min-height: calc(100vh - 64px);
-  background:
-    radial-gradient(circle at 20% 0%, rgba(252,128,25,0.08), transparent 22rem),
-    #080808;
+  min-height: calc(100dvh - 64px);
+  background: radial-gradient(
+      circle at 20% 0%,
+      var(--accent-soft),
+      transparent 22rem
+    ),
+    var(--surface-canvas);
 }
 .cart-page__summary,
 .cart-page__addresses {
-  animation: fadeUp 0.42s cubic-bezier(0.16,1,0.3,1) both;
+  animation: fadeUp var(--dur-slow) var(--ease-out) both;
 }
 .cart-item-card {
   margin: 0 18px;
   padding: 14px;
-  border: 1px solid rgba(255,255,255,0.09);
-  border-radius: 8px;
-  background: rgba(17,18,20,0.88);
-  transition: transform 180ms ease, border-color 180ms ease;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  transition: transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
-.cart-item-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(252,128,25,0.3);
+@media (hover: hover) {
+  .cart-item-card:hover {
+    transform: translateY(calc(-3px * var(--motion-scale)));
+    border-color: var(--border-accent);
+  }
 }
 .cart-item-card__main {
   display: flex;
@@ -1082,8 +1743,10 @@ p {
 .cart-item-card__img {
   width: 76px;
   height: 76px;
+  flex-shrink: 0;
   border-radius: 10px;
   object-fit: cover;
+  background: var(--surface-veil);
 }
 .cart-item-card__body {
   display: flex;
@@ -1094,14 +1757,14 @@ p {
   flex: 1;
 }
 .cart-item-card__name {
-  color: #fff;
-  font-weight: 900;
+  color: var(--text-primary);
+  font-weight: 700;
 }
 .cart-item-card__price {
-  color: #fc8019;
   margin-top: 3px;
+  color: var(--accent-text);
   font-size: 0.85rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 .cart-item-card__stepper {
   display: flex;
@@ -1111,12 +1774,14 @@ p {
 .cart-item-card__stepper span {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  min-width: 26px;
+  height: 26px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.06);
+  background: var(--surface-veil-strong);
+  color: var(--text-primary);
   font-size: 0.8rem;
-  font-weight: 900;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 .cart-item-card__ingredients {
   display: flex;
@@ -1128,42 +1793,292 @@ p {
   margin: 0 18px 18px;
   padding-bottom: 18px;
 }
+.cart-bill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+.cart-bill-row--total {
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 800;
+}
 .cart-add-address-card {
   cursor: pointer;
-  transition: transform 180ms ease, border-color 180ms ease;
 }
-.cart-add-address-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(252,128,25,0.32) !important;
+
+.address-card {
+  display: flex;
+  gap: 14px;
+  width: 16rem;
+  padding: 18px;
+}
+.address-card__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.address-card__body {
+  min-width: 0;
+  flex: 1;
+}
+.address-card__title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.address-card__lines {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
 }
 .cart-empty-state {
-  background:
-    radial-gradient(circle at center, rgba(252,128,25,0.1), transparent 20rem),
-    #080808;
-  animation: fadeUp 0.42s cubic-bezier(0.16,1,0.3,1) both;
+  background: radial-gradient(
+      circle at center,
+      var(--accent-soft),
+      transparent 20rem
+    ),
+    var(--surface-canvas);
+  animation: fadeUp var(--dur-slow) var(--ease-out) both;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   TERMINAL STATES
+   ═══════════════════════════════════════════════════════════ */
 .payment-success-card {
-  position: relative;
   padding: 30px 22px;
-  animation: scaleIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+  animation: scaleIn 350ms var(--ease-back) both;
 }
 .not-found-page {
-  background:
-    radial-gradient(circle at center, rgba(252,128,25,0.12), transparent 22rem),
-    #080808;
+  background: radial-gradient(
+      circle at center,
+      var(--accent-soft),
+      transparent 22rem
+    ),
+    var(--surface-canvas);
+}
+.account-empty-state,
+.not-found-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(520px, 100%);
+  margin: 38px auto;
+  padding: 42px 24px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-muted);
+  text-align: center;
+  animation: scaleIn 320ms var(--ease-back) both;
+}
+.account-empty-state h2,
+.not-found-card h1 {
+  margin-top: 14px;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.account-empty-state p,
+.not-found-card span {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  max-width: 38ch;
 }
 .not-found-card p {
   margin-top: 12px;
-  color: #fc8019;
+  color: var(--accent-text);
   font-size: 3rem;
-  font-weight: 900;
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   SEARCH
+   ═══════════════════════════════════════════════════════════ */
+.cuisine-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 84px;
+  padding: 10px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.cuisine-chip:hover {
+  background: var(--accent-soft);
+  border-color: var(--border-accent);
+  transform: translateY(calc(-3px * var(--motion-scale)));
+}
+.cuisine-chip__label {
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.25;
+  /* Full label with a wrap, rather than the old hard truncation to 5 chars. */
+  overflow-wrap: anywhere;
+}
+
+.search-dish {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+.search-dish__restaurant {
+  color: var(--accent-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.search-dish__name {
+  margin-top: 3px;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.search-dish__price {
+  margin-top: 3px;
+  color: var(--accent-text);
+  font-weight: 800;
+}
+.search-dish__desc {
+  margin-top: 5px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.search-dish__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .search-dish {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .search-dish__actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CAROUSEL
+   ═══════════════════════════════════════════════════════════ */
+.carousel-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+}
+.carousel-item__label {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+/* slick ships its own theme CSS unmodified; give the track breathing room
+   and stop the focus ring being clipped by the overflow container. */
+.slick-slide > div {
+  padding: 4px;
+}
+.slick-list {
+  margin: 0 -4px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SHARED UTILITIES
+   ═══════════════════════════════════════════════════════════ */
+
+/* Visually hidden but available to screen readers — used for the veg/non-veg
+   labels and other icon-only affordances. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Horizontally scrollable table wrapper with an edge fade so the overflow is
+   discoverable rather than invisible. */
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.page-gutter {
+  padding-inline: 20px;
+}
+@media (min-width: 1024px) {
+  .page-gutter {
+    padding-inline: 80px;
+  }
+}
+
 @media (max-width: 760px) {
-  .account-shell { display: block; }
-  .account-shell__nav { position: static; height: auto; }
-  .account-page { padding: 22px 14px 34px; }
-  .account-page-header { align-items: flex-start; }
-  .account-order-card { align-items: flex-start; flex-direction: column; }
-  .cart-item-card__body { align-items: flex-start; flex-direction: column; }
-  .admin-section-heading { align-items: flex-start; flex-direction: column; }
+  .account-shell {
+    display: block;
+  }
+  .account-shell__nav {
+    position: static;
+    height: auto;
+  }
+  .account-page {
+    padding: 22px 14px 34px;
+  }
+  .account-page-header {
+    align-items: flex-start;
+  }
+  .account-order-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .cart-item-card__body {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .admin-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }

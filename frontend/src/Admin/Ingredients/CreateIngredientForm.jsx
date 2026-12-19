@@ -1,82 +1,129 @@
+import React, { useState } from "react";
+import {
+  FormControl,
+  FormHelperText,
+  InputLabel,
+  MenuItem,
+  Select,
+  TextField,
+} from "@mui/material";
+import { useDispatch, useSelector } from "react-redux";
+import { createIngredient } from "../../State/Admin/Ingredients/Action";
+import { SubmitButton, useNotify } from "../../components/ui";
 
+/**
+ * Create an ingredient.
+ *
+ * Fixes:
+ *  - Imported `makeStyles` from "@mui/material", which does not exist in MUI
+ *    v5, plus four other unused imports and an unused `useParams`.
+ *  - Reset the form and closed the modal BEFORE building the request payload.
+ *    It happened to work (the closure still held the old state), but it meant
+ *    the modal closed before the user learned whether anything succeeded.
+ *  - No validation: an ingredient with no name and no category submitted.
+ *  - `ingredients.category.map` had no key.
+ */
+const CreateIngredientForm = ({ handleClose }) => {
+  const dispatch = useDispatch();
+  const { notify } = useNotify();
 
-import React, { useState } from 'react';
-import { TextField, Button, makeStyles, Card, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
-import { Create } from '@mui/icons-material';
-import { useParams } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
-import { createCategoryAction } from '../../State/Customers/Restaurant/restaurant.action';
-import { createIngredient } from '../../State/Admin/Ingredients/Action';
+  const categories = useSelector((store) => store.ingredients.category);
+  const usersRestaurant = useSelector(
+    (store) => store.restaurant.usersRestaurant
+  );
+  const authJwt = useSelector((store) => store.auth.jwt);
+  const jwt = authJwt || localStorage.getItem("jwt");
 
+  const [formData, setFormData] = useState({ name: "", ingredientCategoryId: "" });
+  const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
-
-const CreateIngredientForm = ({handleClose}) => {
-    const {id}=useParams();
-    const dispatch=useDispatch();
-    const {auth,restaurant,ingredients}=useSelector(store=>store)
-    const jwt = localStorage.getItem("jwt")
-
- 
-  const [formData, setFormData] = useState({
-    name: '',
-    ingredientCategoryId:''
-  });
+  const categoryList = categories || [];
 
   const handleFormSubmit = (event) => {
     event.preventDefault();
 
-    setFormData({
-      name: '',
-      ingredientCategoryId:''
-    })
-    handleClose()
-    const data={...formData,restaurantId:restaurant.usersRestaurant.id}
-    dispatch(createIngredient({jwt:auth.jwt || jwt,data}))
-    
+    const nextErrors = {};
+    if (!formData.name.trim()) nextErrors.name = "Ingredient name is required";
+    if (!formData.ingredientCategoryId) {
+      nextErrors.ingredientCategoryId = "Choose a category";
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
+    if (!usersRestaurant?.id) {
+      notify("Your restaurant details are still loading — try again shortly.", "warning");
+      return;
+    }
+
+    setSubmitting(true);
+    dispatch(
+      createIngredient({
+        jwt,
+        data: {
+          name: formData.name.trim(),
+          ingredientCategoryId: formData.ingredientCategoryId,
+          restaurantId: usersRestaurant.id,
+        },
+      })
+    );
+    notify(`Ingredient "${formData.name.trim()}" created`, "success");
+    setFormData({ name: "", ingredientCategoryId: "" });
+    setSubmitting(false);
+    handleClose();
   };
 
   const handleInputChange = (event) => {
-
     const { name, value } = event.target;
-    setFormData({
-      ...formData,
-      [name]: value,
-    });
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
   return (
-    <div className=' '>
-        <div className='p-5'>
-          <h1 className='text-gray-400 text-center text-xl pb-10'>Create Ingredient</h1>
-        <form className="space-y-5" onSubmit={handleFormSubmit}>
+    <form className="space-y-5" onSubmit={handleFormSubmit} noValidate>
       <TextField
-        label="Ingredient"
+        label="Ingredient name"
         name="name"
         value={formData.name}
         onChange={handleInputChange}
+        error={Boolean(errors.name)}
+        helperText={errors.name}
         fullWidth
+        autoFocus
       />
-      <FormControl fullWidth>
-        <InputLabel id="demo-simple-select-label">Category</InputLabel>
+
+      <FormControl fullWidth error={Boolean(errors.ingredientCategoryId)}>
+        <InputLabel id="ingredient-category-label">Category</InputLabel>
         <Select
-          labelId="demo-simple-select-label"
-          id="demo-simple-select"
-          value={formData.ingredientCategoryId}
+          labelId="ingredient-category-label"
+          id="ingredientCategoryId"
+          name="ingredientCategoryId"
           label="Category"
-          name='ingredientCategoryId'
+          value={formData.ingredientCategoryId}
           onChange={handleInputChange}
         >
-          
-          {ingredients.category.map((item)=> <MenuItem value={item.id}>{item.name}</MenuItem>)}
+          {categoryList.map((item) => (
+            <MenuItem key={item.id} value={item.id}>
+              {item.name}
+            </MenuItem>
+          ))}
         </Select>
+        <FormHelperText>
+          {errors.ingredientCategoryId ||
+            (categoryList.length
+              ? " "
+              : "Create an ingredient category first.")}
+        </FormHelperText>
       </FormControl>
-     
-      <Button type="submit" variant="contained" color="primary">
-        Create
-      </Button>
+
+      <SubmitButton
+        loading={submitting}
+        loadingText="Creating…"
+        disabled={!categoryList.length}
+      >
+        Create ingredient
+      </SubmitButton>
     </form>
-    </div>
-    </div>
   );
 };
 

@@ -1,123 +1,119 @@
+import React, { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import {
-    Avatar,
-    Backdrop,
-    Box,
-    Button,
-    Card,
-    CardHeader,
-    CircularProgress,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Typography,
-  } from "@mui/material";
-  
-  import React, { useEffect } from "react";
-  import { useParams } from "react-router-dom";
-  
-  import { useDispatch, useSelector } from "react-redux";
-  import { getMenuItemsByRestaurantId } from "../../State/Customers/Menu/menu.action";
-  
-  const RestaurantRequestTable = ({ isDashboard, name }) => {
-    const dispatch = useDispatch();
-    const { menu } = useSelector((store) => store);
-    // const { id } = useParams();
-  
-    useEffect(() => {
-      
-    }, []);
-  
-    const handleDeleteProduct = (productId) => {
-      // Handle delete product
-    };
-  
-    return (
-      <Box width={"100%"}>
-        <Card className="mt-1">
-          <CardHeader
-            title={name}
-            sx={{
-              pt: 2,
-              alignItems: "center",
-              "& .MuiCardHeader-action": { mt: 0.6 },
-            }}
-          />
-          <TableContainer>
-            <Table  aria-label="table in dashboard">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Image</TableCell>
-                  <TableCell>Title</TableCell>
-                  <TableCell sx={{ textAlign: "center" }}>Category</TableCell>
-                  <TableCell sx={{ textAlign: "center" }}>Price</TableCell>
-                  <TableCell sx={{ textAlign: "center" }}>Quantity</TableCell>
-                  {!isDashboard && <TableCell sx={{ textAlign: "center" }}>Delete</TableCell>}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {menu.menuItems.slice(0,isDashboard?7:menu.menuItems.length).map((item) => (
-                  <TableRow
-                    hover
-                    key={item.name}
-                    sx={{ "&:last-of-type td, &:last-of-type th": { border: 0 } }}
-                  >
-                    <TableCell>
-                      {" "}
-                      <Avatar alt={item.name} src={item.imageUrl} />{" "}
-                    </TableCell>
-  
-                    <TableCell
-                      sx={{ py: (theme) => `${theme.spacing(0.5)} !important` }}
-                    >
-                      <Box sx={{ display: "flex", flexDirection: "column" }}>
-                        <Typography
-                          sx={{
-                            fontWeight: 500,
-                            fontSize: "0.875rem !important",
-                          }}
-                        >
-                          {item.name}
-                        </Typography>
-                        <Typography variant="caption">{item.brand}</Typography>
-                      </Box>
-                    </TableCell>
-                    <TableCell sx={{ textAlign: "center" }}>
-                      {item.category.name}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: "center" }}>
-                      ₹{item.price}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: "center" }}>
-                      {item.quantity || 10}
-                    </TableCell>
-  
-                    {!isDashboard && <TableCell sx={{ textAlign: "center" }}>
-                      <Button
-                        variant="text"
-                        onClick={() => handleDeleteProduct(item._id)}
-                      >
-                        Delete
-                      </Button>
-                    </TableCell>}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Card>
-  
-        <Backdrop
-          sx={{ color: "#fff", zIndex: (theme) => theme.zIndex.drawer + 1 }}
-          open={menu.loading}
-        >
-          <CircularProgress color="inherit" />
-        </Backdrop>
-      </Box>
-    );
+  Avatar,
+  Box,
+  Card,
+  CardHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from "@mui/material";
+import AddCircleIcon from "@mui/icons-material/AddCircle";
+
+import { getPendingCustomers } from "../../State/SuperAdmin/superAdmin.action";
+import { EmptyState, TableSkeleton } from "../../components/ui";
+
+/**
+ * Pending restaurant-owner requests.
+ *
+ * This file was a copy-paste of the menu-item table: it read
+ * `menu.menuItems` and rendered Image / Title / Category / Price / Quantity
+ * columns, which had nothing whatsoever to do with restaurant requests.
+ *
+ * The backend does expose the right data — `SupperAdminController` has
+ * `GET /api/pending-customers`, returning users awaiting restaurant-owner
+ * approval — but the `getPendingCustomers` thunk was pointed at
+ * `api/customers`, the same endpoint as `getCustomers`. Both are now fixed,
+ * and this table renders the accounts that endpoint actually returns.
+ *
+ * Note: the backend has no approve/reject endpoint, so this is read-only.
+ * Adding actions would require backend work.
+ */
+const RestaurantRequestTable = ({ isDashboard, name }) => {
+  const dispatch = useDispatch();
+  const pending = useSelector((store) => store.superAdmin.pendingCustomers);
+  const loading = useSelector((store) => store.superAdmin.loading);
+  const authJwt = useSelector((store) => store.auth.jwt);
+  const jwt = authJwt || localStorage.getItem("jwt");
+
+  useEffect(() => {
+    dispatch(getPendingCustomers(jwt));
+  }, [dispatch, jwt]);
+
+  const list = pending || [];
+  const rows = isDashboard ? list.slice(0, 7) : list;
+
+  const renderBody = () => {
+    if (loading && !list.length) return <TableSkeleton rows={4} columns={4} />;
+
+    if (!rows.length) {
+      return (
+        <TableRow>
+          <TableCell colSpan={4} sx={{ border: 0, p: 0 }}>
+            <EmptyState
+              animation="no-results"
+              size={120}
+              title="No pending requests"
+              description="Accounts awaiting restaurant-owner approval will appear here."
+            />
+          </TableCell>
+        </TableRow>
+      );
+    }
+
+    return rows.map((item) => (
+      <TableRow hover key={item.id}>
+        <TableCell>
+          <Avatar alt={item.fullName}>
+            {item.fullName?.[0]?.toUpperCase()}
+          </Avatar>
+        </TableCell>
+        <TableCell>
+          <Typography sx={{ fontWeight: 600, fontSize: "0.875rem" }}>
+            {item.fullName}
+          </Typography>
+        </TableCell>
+        <TableCell>{item.email}</TableCell>
+        <TableCell>
+          <span className="admin-order-id">#{item.id}</span>
+        </TableCell>
+      </TableRow>
+    ));
   };
-  
-  export default RestaurantRequestTable;
-  
+
+  return (
+    <Box width="100%">
+      <Card className="admin-food-card mt-1">
+        <CardHeader
+          title={name}
+          avatar={<AddCircleIcon sx={{ color: "var(--accent-text)" }} />}
+          subheader={list.length ? `${list.length} awaiting review` : undefined}
+          sx={{ pt: 2, alignItems: "center" }}
+        />
+        <TableContainer className="table-scroll">
+          <Table
+            aria-label={name || "Restaurant requests"}
+            sx={{ minWidth: 540 }}
+          >
+            <TableHead>
+              <TableRow>
+                <TableCell>Avatar</TableCell>
+                <TableCell>Full name</TableCell>
+                <TableCell>Email</TableCell>
+                <TableCell>User id</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>{renderBody()}</TableBody>
+          </Table>
+        </TableContainer>
+      </Card>
+    </Box>
+  );
+};
+
+export default RestaurantRequestTable;

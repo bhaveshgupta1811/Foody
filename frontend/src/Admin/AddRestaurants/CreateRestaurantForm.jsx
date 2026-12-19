@@ -1,14 +1,23 @@
 import React, { useState } from "react";
 import { useFormik } from "formik";
-import TextField from "@mui/material/TextField";
-import Button from "@mui/material/Button";
-import Grid from "@mui/material/Grid";
-import { useDispatch } from "react-redux";
+import * as Yup from "yup";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  CircularProgress,
+  FormHelperText,
+  Grid,
+  IconButton,
+  TextField,
+  Tooltip,
+} from "@mui/material";
 import AddPhotoAlternateIcon from "@mui/icons-material/AddPhotoAlternate";
-import { createRestaurant } from "../../State/Customers/Restaurant/restaurant.action";
 import CloseIcon from "@mui/icons-material/Close";
+import StorefrontIcon from "@mui/icons-material/Storefront";
+
+import { createRestaurant } from "../../State/Customers/Restaurant/restaurant.action";
 import { uploadToCloudinary } from "../utils/UploadToCloudnary";
-import { CircularProgress, IconButton } from "@mui/material";
+import { SectionHeader, SubmitButton, useNotify } from "../../components/ui";
+
 const initialValues = {
   name: "",
   description: "",
@@ -26,63 +35,132 @@ const initialValues = {
   images: [],
 };
 
+/**
+ * Validation schema — NEW. This 13-field form previously had no schema and no
+ * `error` prop on any field, so a restaurant could be created with every
+ * single field blank.
+ */
+const validationSchema = Yup.object({
+  name: Yup.string().trim().required("Restaurant name is required"),
+  description: Yup.string()
+    .trim()
+    .min(10, "Give customers at least a sentence")
+    .required("Description is required"),
+  cuisineType: Yup.string().trim().required("Cuisine type is required"),
+  streetAddress: Yup.string().trim().required("Street address is required"),
+  city: Yup.string().trim().required("City is required"),
+  stateProvince: Yup.string().trim().required("State or province is required"),
+  postalCode: Yup.string().trim().required("Postal code is required"),
+  country: Yup.string().trim().required("Country is required"),
+  email: Yup.string()
+    .email("Enter a valid email address")
+    .required("Contact email is required"),
+  mobile: Yup.string()
+    .trim()
+    .matches(/^[+\d][\d\s-]{6,}$/, "Enter a valid phone number")
+    .required("Contact number is required"),
+  twitter: Yup.string().url("Enter a full URL, e.g. https://x.com/yourname").nullable(),
+  instagram: Yup.string().url("Enter a full URL, e.g. https://instagram.com/yourname").nullable(),
+  openingHours: Yup.string().trim().required("Opening hours are required"),
+  images: Yup.array().min(1, "Add at least one photo of your restaurant"),
+});
+
+/**
+ * This form doubles as the restaurant-owner onboarding gate: AdminRouters
+ * renders it when a signed-in owner has no restaurant yet.
+ */
 const CreateRestaurantForm = () => {
   const dispatch = useDispatch();
-  const token = localStorage.getItem("jwt");
-  const [uploadImage, setUploadingImage] = useState("");
-
-  const handleSubmit = (values) => {
-    const data = {
-      name: values.name,
-      description: values.description,
-      cuisineType: values.cuisineType,
-      address: {
-        streetAddress: values.streetAddress,
-        city: values.city,
-        stateProvince: values.stateProvince,
-        postalCode: values.postalCode,
-        country: values.country,
-      },
-      contactInformation: {
-        email: values.email,
-        mobile: values.mobile,
-        twitter: values.twitter,
-        instagram: values.instagram,
-      },
-      openingHours: values.openingHours,
-      images: values.images,
-    };
-    dispatch(createRestaurant({ data, token }));
-  };
+  const { notify } = useNotify();
+  const authJwt = useSelector((store) => store.auth.jwt);
+  const token = authJwt || localStorage.getItem("jwt");
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const formik = useFormik({
     initialValues,
-    onSubmit: handleSubmit,
+    validationSchema,
+    onSubmit: (values) => {
+      dispatch(
+        createRestaurant({
+          data: {
+            name: values.name,
+            description: values.description,
+            cuisineType: values.cuisineType,
+            address: {
+              streetAddress: values.streetAddress,
+              city: values.city,
+              stateProvince: values.stateProvince,
+              postalCode: values.postalCode,
+              country: values.country,
+            },
+            contactInformation: {
+              email: values.email,
+              mobile: values.mobile,
+              twitter: values.twitter,
+              instagram: values.instagram,
+            },
+            openingHours: values.openingHours,
+            images: values.images,
+          },
+          token,
+        })
+      );
+    },
   });
 
   const handleImageChange = async (event) => {
     const file = event.target.files[0];
+    if (!file) return;
     setUploadingImage(true);
-    const image = await uploadToCloudinary(file);
-    formik.setFieldValue("images", [...formik.values.images, image]);
-    setUploadingImage(false);
+    try {
+      const image = await uploadToCloudinary(file);
+      if (!image) throw new Error("Upload returned no URL");
+      formik.setFieldValue("images", [...formik.values.images, image]);
+    } catch (error) {
+      notify("Image upload failed. Please try again.", "error");
+    } finally {
+      setUploadingImage(false);
+      event.target.value = "";
+    }
   };
 
   const handleRemoveImage = (index) => {
-    const updatedImages = [...formik.values.images];
-    updatedImages.splice(index, 1);
-    formik.setFieldValue("images", updatedImages);
+    const updated = [...formik.values.images];
+    updated.splice(index, 1);
+    formik.setFieldValue("images", updated);
   };
 
+  /* Shared field props — keeps 13 fields consistent without 13 copies. */
+  const field = (name, label, extra = {}) => ({
+    fullWidth: true,
+    id: name,
+    name,
+    label,
+    variant: "outlined",
+    onChange: formik.handleChange,
+    onBlur: formik.handleBlur,
+    value: formik.values[name],
+    error: formik.touched[name] && Boolean(formik.errors[name]),
+    helperText: formik.touched[name] && formik.errors[name],
+    ...extra,
+  });
+
   return (
-    <div className="py-10 px-5 lg:flex items-center justify-center min-h-screen">
-      <div className="lg:max-w-4xl ">
-        <h1 className="font-bold text-2xl text-center py-2">
-          Add New Restaurant
-        </h1>
-        <form onSubmit={formik.handleSubmit} className="space-y-4">
+    <div className="admin-menu-form-page py-8 px-5 lg:flex items-start justify-center min-h-screen">
+      <div className="admin-menu-form-card surface-card" style={{ maxWidth: "56rem" }}>
+        <SectionHeader
+          icon={<StorefrontIcon />}
+          eyebrow="Set up"
+          title="Add your restaurant"
+          className="account-page-header"
+        />
+        <p className="section-subheading" style={{ marginBottom: 22 }}>
+          This is what customers will see. You can edit it later under Details.
+        </p>
+
+        <form onSubmit={formik.handleSubmit} className="space-y-4" noValidate>
           <Grid container spacing={2}>
-            <Grid className="flex flex-wrap gap-5" item xs={12}>
+            <Grid className="flex flex-wrap gap-4" item xs={12}>
               <input
                 type="file"
                 accept="image/*"
@@ -91,192 +169,120 @@ const CreateRestaurantForm = () => {
                 onChange={handleImageChange}
               />
 
-              
               <label className="relative" htmlFor="fileInput">
-                <span className="w-24 h-24 cursor-pointer flex items-center justify-center p-3 border rounded-md border-gray-600">
-                  <AddPhotoAlternateIcon
-                    className="text-white"
-                  />
+                <span className="admin-menu-upload-tile">
+                  <AddPhotoAlternateIcon />
                 </span>
-                {uploadImage && <div className="absolute left-0 right-0 top-0 bottom-0 w-24 h-24 flex justify-center items-center">
-                <CircularProgress />
-                </div>}
+                {uploadingImage && (
+                  <div className="admin-menu-upload-spinner">
+                    <CircularProgress size={28} />
+                  </div>
+                )}
               </label>
 
               <div className="flex flex-wrap gap-2">
                 {formik.values.images.map((image, index) => (
-                  <div className="relative">
+                  <div className="relative" key={image}>
                     <img
-                      className="w-24 h-24 object-cover"
-                      key={index}
+                      className="admin-menu-preview"
                       src={image}
-                      alt={`ProductImage ${index + 1}`}
+                      alt={`Restaurant ${index + 1}`}
                     />
-                    <IconButton
-                      onClick={() => handleRemoveImage(index)}
-                      size="small"
-                      sx={{
-                        position: "absolute",
-                        top: 0,
-                        right: 0,
-                        outline: "none",
-                      }}
-                    >
-                      <CloseIcon sx={{ fontSize: "1rem" }} />
-                    </IconButton>
+                    <Tooltip title="Remove photo">
+                      <IconButton
+                        onClick={() => handleRemoveImage(index)}
+                        size="small"
+                        aria-label={`Remove restaurant photo ${index + 1}`}
+                        sx={{
+                          position: "absolute",
+                          top: 2,
+                          right: 2,
+                          bgcolor: "rgb(0 0 0 / 0.55)",
+                          "&:hover": { bgcolor: "rgb(0 0 0 / 0.75)" },
+                        }}
+                      >
+                        <CloseIcon sx={{ fontSize: "1rem", color: "#fff" }} />
+                      </IconButton>
+                    </Tooltip>
                   </div>
                 ))}
               </div>
+
+              {formik.touched.images && formik.errors.images && (
+                <FormHelperText error sx={{ width: "100%" }}>
+                  {formik.errors.images}
+                </FormHelperText>
+              )}
             </Grid>
 
             <Grid item xs={12}>
-              <TextField
-                fullWidth
-                id="name"
-                name="name"
-                label="Name"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.name}
-              />
+              <TextField {...field("name", "Restaurant name")} />
             </Grid>
             <Grid item xs={12}>
               <TextField
-                fullWidth
-                id="description"
-                name="description"
-                label="Description"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.description}
+                {...field("description", "Description", {
+                  multiline: true,
+                  minRows: 2,
+                })}
               />
             </Grid>
-            <Grid item xs={6}>
-              <TextField
-                fullWidth
-                id="cuisineType"
-                name="cuisineType"
-                label="Cuisine Type"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.cuisineType}
-              />
+
+            {/* Every field below was `xs={4}` or `xs={6}` with no mobile
+                breakpoint, so a three-up address row stayed three-up on a
+                360px phone. */}
+            <Grid item xs={12} sm={6}>
+              <TextField {...field("cuisineType", "Cuisine type")} />
             </Grid>
-            <Grid item xs={6}>
-              <TextField
-                fullWidth
-                id="openingHours"
-                name="openingHours"
-                label="Opening Hours"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.openingHours}
-              />
+            <Grid item xs={12} sm={6}>
+              <TextField {...field("openingHours", "Opening hours")} />
+            </Grid>
+
+            <Grid item xs={12}>
+              <TextField {...field("streetAddress", "Street address")} />
+            </Grid>
+            <Grid item xs={12} sm={4}>
+              <TextField {...field("city", "City")} />
+            </Grid>
+            <Grid item xs={12} sm={4}>
+              <TextField {...field("stateProvince", "State / province")} />
+            </Grid>
+            <Grid item xs={12} sm={4}>
+              <TextField {...field("postalCode", "Postal code")} />
             </Grid>
             <Grid item xs={12}>
+              <TextField {...field("country", "Country")} />
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <TextField {...field("email", "Contact email", { type: "email" })} />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField {...field("mobile", "Contact number")} />
+            </Grid>
+            <Grid item xs={12} sm={6}>
               <TextField
-                fullWidth
-                id="streetAddress"
-                name="streetAddress"
-                label="Street Address"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.streetAddress}
+                {...field("twitter", "X / Twitter URL", {
+                  placeholder: "https://x.com/yourname",
+                })}
               />
             </Grid>
-            <Grid item xs={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
-                fullWidth
-                id="city"
-                name="city"
-                label="City"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.city}
+                {...field("instagram", "Instagram URL", {
+                  placeholder: "https://instagram.com/yourname",
+                })}
               />
             </Grid>
-            <Grid item xs={4}>
-              <TextField
-                fullWidth
-                id="stateProvince"
-                name="stateProvince"
-                label="State/Province"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.stateProvince}
-              />
-            </Grid>
-            <Grid item xs={4}>
-              <TextField
-                fullWidth
-                id="postalCode"
-                name="postalCode"
-                label="Postal Code"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.postalCode}
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                id="country"
-                name="country"
-                label="Country"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.country}
-              />
-            </Grid>
-            <Grid item xs={6}>
-              <TextField
-                fullWidth
-                id="email"
-                name="email"
-                label="Email"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.email}
-              />
-            </Grid>
-            <Grid item xs={6}>
-              <TextField
-                fullWidth
-                id="mobile"
-                name="mobile"
-                label="Mobile"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.mobile}
-              />
-            </Grid>
-            <Grid item xs={6}>
-              <TextField
-                fullWidth
-                id="twitter"
-                name="twitter"
-                label="Twitter"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.twitter}
-              />
-            </Grid>
-            <Grid item xs={6}>
-              <TextField
-                fullWidth
-                id="instagram"
-                name="instagram"
-                label="Instagram"
-                variant="outlined"
-                onChange={formik.handleChange}
-                value={formik.values.instagram}
-              />
-            </Grid>
-            
           </Grid>
-          <Button variant="contained" color="primary" type="submit">
-            Create Restaurant
-          </Button>
+
+          <SubmitButton
+            loading={formik.isSubmitting || uploadingImage}
+            loadingText="Creating restaurant…"
+            fullWidth={false}
+            sx={{ px: 3, mt: 1 }}
+          >
+            Create restaurant
+          </SubmitButton>
         </form>
       </div>
     </div>

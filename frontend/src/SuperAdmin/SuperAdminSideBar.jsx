@@ -1,73 +1,112 @@
-import * as React from "react";
-import Drawer from "@mui/material/Drawer";
-import Divider from "@mui/material/Divider";
-
-import { useMediaQuery } from "@mui/material";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import React, { useState } from "react";
+import { Drawer, IconButton } from "@mui/material";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
+import CloseIcon from "@mui/icons-material/Close";
+import DashboardIcon from "@mui/icons-material/Dashboard";
+import StorefrontIcon from "@mui/icons-material/Storefront";
+import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
+import AddCircleIcon from "@mui/icons-material/AddCircle";
 import LogoutIcon from "@mui/icons-material/Logout";
-import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
-import { Dashboard } from "@mui/icons-material";
-import AddIcon from "@mui/icons-material/Add";
-import PersonIcon from "@mui/icons-material/Person";
-import ShopTwoIcon from "@mui/icons-material/ShopTwo";
+
 import { logout } from "../State/Authentication/Action";
-import StorefrontIcon from '@mui/icons-material/Storefront';
-import AddCircleIcon from '@mui/icons-material/AddCircle';
+import { ConfirmDialog, NavItem } from "../components/ui";
 
-const menu = [
-
-  { title: "Dashboard", icon: <Dashboard />, path: "/" },
-  { title: "Restaurants", icon: <ShoppingBagIcon />, path: "/restaurants" },
-  { title: "Customers", icon: <ShopTwoIcon />, path: "/customers" },
-  { title: "Restaurant Request", icon: <AddCircleIcon />, path: "/restaurant-request" },
-  { title: "Logout", icon: <LogoutIcon />, path: "/" },
+const MENU = [
+  { title: "Dashboard", icon: <DashboardIcon fontSize="small" />, path: "/", exact: true },
+  { title: "Restaurants", icon: <StorefrontIcon fontSize="small" />, path: "/restaurants" },
+  { title: "Customers", icon: <PeopleAltIcon fontSize="small" />, path: "/customers" },
+  { title: "Restaurant requests", icon: <AddCircleIcon fontSize="small" />, path: "/restaurant-request" },
 ];
-export default function SuperAdminSidebar({ handleClose, open }) {
-  const isSmallScreen = useMediaQuery("(max-width:1080px)");
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const {id} = useParams()
-  console.log("restaurantId ",id)
 
-  const handleNavigate = (item) => {
-    navigate(`/super-admin${item.path}`);
-    if (item.title === "Logout") {
-      navigate("/");
-      dispatch(logout());
-    }
-    
-    
+const BASE = "/super-admin";
+
+/**
+ * Super-admin navigation.
+ *
+ * Same class of fixes as the other two sidebars: real buttons instead of
+ * clickable divs, keys on the map (it used bare `<>` fragments), active-route
+ * indication, logout separated from navigation and confirmed, and removal of
+ * a stray `<Divider verticle />` (a misspelled, non-existent prop) plus a
+ * `console.log` of a `useParams()` id that this route never provides.
+ */
+const NavList = ({ onNavigate }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const dispatch = useDispatch();
+  const [confirmLogout, setConfirmLogout] = useState(false);
+
+  const isActive = (item) =>
+    item.exact
+      ? location.pathname === BASE || location.pathname === `${BASE}/`
+      : location.pathname.startsWith(`${BASE}${item.path}`);
+
+  const go = (item) => {
+    navigate(`${BASE}${item.path}`);
+    onNavigate?.();
+  };
+
+  const handleLogout = () => {
+    dispatch(logout());
+    setConfirmLogout(false);
+    onNavigate?.();
+    navigate("/");
   };
 
   return (
-    <div className=" ">
-      <React.Fragment>
-        <Drawer
-          sx={{ zIndex: 1 }}
-          anchor={"left"}
-          open={open}
-          onClose={handleClose}
-          variant={isSmallScreen ? "temporary" : "permanent"}
-          // variant="persistent"
-        >
-          <div className="w-[50vw] lg:w-[20vw] group h-[100vh] flex flex-col justify-center text-xl space-y-8">
-            <Divider verticle />
-            {menu.map((item, i) => (
-              <>
-                <div
-                  onClick={() => handleNavigate(item)}
-                  className="px-5 flex items-center space-x-5 cursor-pointer"
-                >
-                  {item.icon}
-                  <span>{item.title}</span>
-                </div>
-                <Divider />
-              </>
-            ))}
-          </div>
-        </Drawer>
-      </React.Fragment>
-    </div>
+    <>
+      <nav aria-label="Super admin" className="profile-nav__list">
+        {MENU.map((item) => (
+          <NavItem
+            key={item.path}
+            icon={item.icon}
+            label={item.title}
+            active={isActive(item)}
+            onClick={() => go(item)}
+          />
+        ))}
+
+        <div className="profile-nav__spacer" />
+
+        <NavItem
+          icon={<LogoutIcon fontSize="small" />}
+          label="Log out"
+          onClick={() => setConfirmLogout(true)}
+          className="profile-nav__item profile-nav__item--danger"
+        />
+      </nav>
+
+      <ConfirmDialog
+        open={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        onConfirm={handleLogout}
+        title="Log out of Foody?"
+        confirmLabel="Log out"
+      />
+    </>
+  );
+};
+
+export const SuperAdminSidebarStatic = () => (
+  <aside className="profile-nav profile-nav--static">
+    <NavList />
+  </aside>
+);
+
+export default function SuperAdminSidebar({ handleClose, open }) {
+  return (
+    <Drawer anchor="left" open={Boolean(open)} onClose={handleClose}>
+      <div className="profile-nav profile-nav--drawer">
+        <div className="flex items-center justify-between px-4 pb-3">
+          <span className="account-page-eyebrow" style={{ margin: 0 }}>
+            Super admin
+          </span>
+          <IconButton onClick={handleClose} aria-label="Close navigation menu">
+            <CloseIcon />
+          </IconButton>
+        </div>
+        <NavList onNavigate={handleClose} />
+      </div>
+    </Drawer>
   );
 }

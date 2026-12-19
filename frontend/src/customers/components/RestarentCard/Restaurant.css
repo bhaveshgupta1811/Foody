@@ -1,14 +1,52 @@
-/* RestaurantCard.css — additional micro-styles not covered by index.css */
+/* RestaurantCard micro-styles not covered by the component layer in index.css. */
 
-/* Cursor on closed restaurants */
-.rest-card--closed {
-  cursor: not-allowed;
+/* Stretched link — the <a> wraps only the name (so the accessible name is
+   correct) but its ::after covers the whole card, preserving the full-card
+   hit area the old `<div onClick>` had. */
+.rest-card__link {
+  text-decoration: none;
+  color: inherit;
+  outline: none;
 }
-.rest-card--closed .rest-card__img {
-  filter: grayscale(60%);
+.rest-card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+/* Progressive enhancement: where :has() is supported the ring is drawn
+   around the whole card, which reads better than a ring around an inline
+   text node. Where it is not, the link keeps its own default ring from
+   base.css — the ring is never removed, only relocated. */
+@supports selector(:has(a)) {
+  .rest-card:has(.rest-card__link:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .rest-card__link:focus-visible {
+    outline: none;
+  }
 }
 
-/* Shimmer placeholder while image loads */
-.rest-card__img[src=""] {
-  background: rgba(255,255,255,0.06);
+/* The favourite button sits above the stretched link so it stays clickable. */
+.rest-card__fav {
+  z-index: 2;
+}
+
+/* SmartImage renders its own wrapper div; make it fill the image slot. */
+.rest-card__img-box {
+  width: 100%;
+  height: 100%;
+}
+.rest-card__img-box img {
+  transition: transform 520ms var(--ease-out);
+}
+@media (hover: hover) {
+  .rest-card:hover .rest-card__img-box img {
+    transform: scale(calc(1 + 0.07 * var(--motion-scale)));
+  }
+}
+.rest-card--closed .rest-card__img-box img {
+  filter: grayscale(65%);
 }

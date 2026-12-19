@@ -1,0 +1,329 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   BASE — reset, typography, focus, scrollbar, and the motion primitives.
+   Loaded after tokens.css and BEFORE the Tailwind directives, so Tailwind
+   Preflight wins on element resets and utilities win over these defaults.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Inter is loaded via a preconnected <link> in public/index.html rather than
+   an @import here — an @import nests a second request behind the stylesheet
+   and blocks first paint until both resolve. */
+
+html {
+  /* Native form controls, scrollbars and the UA default background follow
+     the token mode instead of always rendering dark widgets. */
+  color-scheme: dark;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto",
+    "Ubuntu", "Cantarell", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Theme flips should feel deliberate, not jarring. */
+  transition: background-color var(--dur-base) var(--ease-in-out);
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+}
+
+p {
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Focus ─────────────────────────────────────────────────────────────
+   There was previously no focus style anywhere in the codebase, and three
+   places actively set `outline: none`. Keyboard users had nothing. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+/* Pointer users do not need the ring; :focus-visible already handles that,
+   but MUI sets its own focus styles on some slots. */
+.MuiButtonBase-root:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Skip link ─────────────────────────────────────────────────────── */
+.skip-link {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  z-index: 2000;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translate(-50%, -200%);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.skip-link:focus-visible {
+  transform: translate(-50%, 0);
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--accent);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MOTION PRIMITIVES
+
+   Every distance is multiplied by --motion-scale so that dark mode runs at
+   85% intensity (bright-on-dark reads stronger) and reduced-motion runs at
+   0 — collapsing all spatial movement to a pure opacity fade without
+   needing a second set of keyframes.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(calc(22px * var(--motion-scale)));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-10px * var(--motion-scale)));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(calc(1 - 0.12 * var(--motion-scale)));
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Playful accent — commerce confirmations only (add-to-cart, favourite).
+   15-25% overshoot sits in the skill's "celebration" budget. */
+@keyframes popConfirm {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(calc(1 + 0.18 * var(--motion-scale)));
+  }
+  70% {
+    transform: scale(calc(1 - 0.05 * var(--motion-scale)));
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Error shake — 3 oscillations of decreasing amplitude, 0% overshoot. */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(calc(-9px * var(--motion-scale)));
+  }
+  38% {
+    transform: translateX(calc(7px * var(--motion-scale)));
+  }
+  58% {
+    transform: translateX(calc(-4px * var(--motion-scale)));
+  }
+  80% {
+    transform: translateX(calc(2px * var(--motion-scale)));
+  }
+}
+
+/* Skeleton sweep — 1500-2000ms per the skill's loading table. */
+@keyframes shimmer {
+  0% {
+    background-position: -600px 0;
+  }
+  100% {
+    background-position: 600px 0;
+  }
+}
+
+/* Ambient: looping background life. Sine-like ease for seamless loops. */
+@keyframes floatAmbient {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, calc(16px * var(--motion-scale)), 0)
+      scale(calc(1 + 0.04 * var(--motion-scale)));
+  }
+}
+
+/* Hero zoom uses transform, never background-size — background-size
+   animation forces layout on every frame. */
+@keyframes heroZoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(calc(1 + 0.06 * var(--motion-scale)));
+  }
+}
+
+@keyframes meterFill {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* Live/pulse indicator for the admin dashboard — opacity only, so it costs
+   nothing and is safe to loop indefinitely. */
+@keyframes livePulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0.5);
+  }
+  70% {
+    opacity: 0.75;
+    box-shadow: 0 0 0 7px rgb(var(--accent-rgb) / 0);
+  }
+}
+
+/* ── Animation utility classes ─────────────────────────────────────── */
+.anim-fade-up {
+  animation: fadeUp var(--dur-slow) var(--ease-out) both;
+}
+.anim-fade-in {
+  animation: fadeIn var(--dur-base) var(--ease-out) both;
+}
+.anim-slide-down {
+  animation: slideDown var(--dur-base) var(--ease-out) both;
+}
+.anim-scale-in {
+  animation: scaleIn var(--dur-base) var(--ease-back) both;
+}
+.anim-pop {
+  animation: popConfirm var(--dur-base) var(--ease-spring) both;
+}
+.anim-shake {
+  animation: shake 380ms var(--ease-in-out) both;
+}
+
+/* Stagger: delay is supplied per item as an inline `--delay`.
+   Use `staggerDelay(i)` from src/theme/motion.js to compute it — it clamps
+   the total to the skill's hard 500ms budget. */
+.stagger {
+  animation-delay: var(--delay, 0ms);
+}
+
+/* ── Skeleton ──────────────────────────────────────────────────────── */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-veil) 25%,
+    var(--surface-veil-strong) 50%,
+    var(--surface-veil) 75%
+  );
+  background-size: 1200px 100%;
+  border-radius: var(--radius-sm);
+  animation: shimmer 1.6s infinite linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* A sweeping gradient is motion. Hold a static tint instead. */
+  .skeleton {
+    animation: none;
+    background: var(--surface-veil);
+  }
+}
+
+/* ── Shared "sheen" sweep ──────────────────────────────────────────────
+   Hover-only, pointer-only. Transform of a pseudo-element = GPU work only. */
+.has-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.has-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    120deg,
+    transparent,
+    rgb(var(--tint) / 0.09),
+    transparent
+  );
+  transform: translateX(-120%);
+  transition: transform 680ms var(--ease-in-out);
+}
+@media (hover: hover) {
+  .has-sheen:hover::after {
+    transform: translateX(120%);
+  }
+}
+
+/* ── Composed card surface ─────────────────────────────────────────────
+   Replaces the recipe that was repeated ~10x with !important. */
+.surface-card {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-md);
+}
+
+/* Lift-on-hover. Hover-in is fast (<100ms class), hover-out is slower —
+   asymmetry reads as polish, per the skill's hover table. */
+.lift-hover {
+  transition: transform 200ms var(--ease-out),
+    border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+@media (hover: hover) {
+  .lift-hover:hover {
+    transform: translateY(calc(-3px * var(--motion-scale)));
+    border-color: var(--border-accent);
+  }
+}

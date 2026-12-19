@@ -1,41 +1,37 @@
-import PersonIcon from "@mui/icons-material/Person";
-import MenuIcon from '@mui/icons-material/Menu';
-import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
-import SearchIcon from "@mui/icons-material/Search";
-import { useLocation, useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { pink } from "@mui/material/colors";
-import { useState } from "react";
-import { logout } from "../State/Authentication/Action";
-import Auth from "../customers/pages/Auth/Auth";
+import React from "react";
 import { IconButton } from "@mui/material";
+import MenuIcon from "@mui/icons-material/Menu";
+import { ThemeToggle } from "../components/ui";
 
-const AdminNavbar = ({handleOpenSideBar}) => {
-  const navigate = useNavigate();
-  const { auth, cart } = useSelector((store) => store);
-  const dispatch = useDispatch();
+/**
+ * Mobile-only bar for the restaurant dashboard.
+ *
+ * Was a pink block with a stray `<li>` outside any list, hardcoded "Zosh Food"
+ * branding, and five unused imports (PersonIcon, ShoppingCartIcon,
+ * SearchIcon, pink, useState, logout, Auth, useSelector, useDispatch,
+ * useNavigate, useLocation) left over from a copy of the customer navbar.
+ */
+const AdminNavbar = ({ handleOpenSideBar }) => (
+  <header className="app-navbar lg:hidden">
+    <div className="flex items-center gap-2">
+      <IconButton
+        onClick={handleOpenSideBar}
+        aria-label="Open navigation menu"
+        sx={{ ml: -1 }}
+      >
+        <MenuIcon />
+      </IconButton>
 
-  
-
-
-
-  return (
-    <div className="lg:hidden px-5 z-50 py-[.8rem] bg-[#e91e63]  lg:px-20 flex justify-between">
-      <div className="flex items-center space-x-4">
-        <div
-          className="lg:mr-10 cursor-pointer flex items-center space-x-4"
-        >
-          <IconButton onClick={handleOpenSideBar}><MenuIcon/></IconButton>
-          <li className="logo font-semibold text-gray-300 text-2xl">
-            Zosh Food
-          </li>
-        </div>
-        {/* <li className="font font-semibold">Home</li> */}
-      </div>
-      
-
+      <span className="app-logo">
+        <span className="app-logo__mark" aria-hidden="true">
+          F
+        </span>
+        Foody
+      </span>
     </div>
-  );
-};
+
+    <ThemeToggle />
+  </header>
+);
 
 export default AdminNavbar;

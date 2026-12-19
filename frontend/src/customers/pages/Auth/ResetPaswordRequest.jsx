@@ -1,89 +1,70 @@
 import React from "react";
-import { Formik, Form, Field, ErrorMessage } from "formik";
+import { Formik, Form, Field } from "formik";
 import * as Yup from "yup";
-import {
-  Button,
-  TextField,
-  Typography,
-  CssBaseline,
-  Container,
-  Backdrop,
-  CircularProgress,
-} from "@mui/material";
-import { useNavigate } from "react-router-dom";
+import { TextField } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  resetPasswordRequest,
-} from "../../../State/Authentication/Action";
+import { resetPasswordRequest } from "../../../State/Authentication/Action";
+import { SubmitButton } from "../../../components/ui";
 
-const initialValues = {
-  email: "",
-};
+const initialValues = { email: "" };
 
 const validationSchema = Yup.object({
   email: Yup.string()
-    .email("Invalid email format")
+    .email("Enter a valid email address")
     .required("Email is required"),
 });
 
+/**
+ * Forgot-password request.
+ *
+ * The full-screen Backdrop that used to cover the whole viewport while this
+ * tiny form submitted is replaced by a pending state on the button itself.
+ * Also drops an unused `navigate` and a nested <CssBaseline />.
+ */
 const ResetPasswordRequest = () => {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
-  const {auth}=useSelector(store=>store)
+  const isLoading = useSelector((store) => store.auth.isLoading);
 
   const handleSubmit = (values) => {
-    // You can handle login submission here, e.g., send data to your server
     dispatch(resetPasswordRequest(values.email));
   };
 
   return (
-    <>
-      {" "}
-      <Container component="main" maxWidth="xs">
-        <CssBaseline />
-        <div>
-          <Typography className="text-center" variant="h5">
-            Forgot Password
-          </Typography>
-          <Formik
-            initialValues={initialValues}
-            validationSchema={validationSchema}
-            onSubmit={handleSubmit}
-          >
-            <Form>
-              <Field
-                as={TextField}
-                variant="outlined"
-                margin="normal"
-                fullWidth
-                label="Email Address"
-                name="email"
-                id="email"
-                autoComplete="email"
-                helperText={<ErrorMessage name="email" />}
-              />
+    <Formik
+      initialValues={initialValues}
+      validationSchema={validationSchema}
+      onSubmit={handleSubmit}
+    >
+      {({ errors, touched }) => (
+        <Form>
+          <Field
+            as={TextField}
+            variant="outlined"
+            margin="normal"
+            fullWidth
+            autoFocus
+            label="Email address"
+            name="email"
+            id="email"
+            type="email"
+            autoComplete="email"
+            error={Boolean(touched.email && errors.email)}
+            helperText={
+              (touched.email && errors.email) ||
+              "We'll send a reset link to this address."
+            }
+          />
 
-              <Button
-                type="submit"
-                fullWidth
-                variant="contained"
-                color="primary"
-                sx={{ mt: 2,padding:"1rem" }}
-              >
-                Send Reset Password Link
-              </Button>
-            </Form>
-          </Formik>
-        </div>
-      </Container>
-      <Backdrop
-        sx={{ color: "#fff", zIndex: (theme) => theme.zIndex.drawer + 1 }}
-        open={auth.isLoading}
-        
-      >
-        <CircularProgress color="inherit" />
-      </Backdrop>
-    </>
+          <SubmitButton
+            loading={isLoading}
+            loadingText="Sending link…"
+            sx={{ mt: 2 }}
+          >
+            Send reset link
+          </SubmitButton>
+        </Form>
+      )}
+    </Formik>
   );
 };
 
